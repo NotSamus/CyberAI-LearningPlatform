@@ -20,14 +20,16 @@ Architecture & Setup" doc. File map:
 Run these from `deploy/` on the server, once `deploy/.env` exists (copy `.env.example` and fill it in):
 
 ```bash
-(cd images && docker build -f cpu/Dockerfile -t cyberai/notebook-cpu . && docker build -f gpu/Dockerfile -t cyberai/notebook-gpu .)
+(cd images && docker build --network=host -f cpu/Dockerfile -t cyberai/notebook-cpu . && docker build --network=host -f gpu/Dockerfile -t cyberai/notebook-gpu .)
 docker compose up -d --build                                             # build and start the whole stack
 docker compose exec backend alembic -c ../sql/alembic.ini upgrade head   # create or update the tables
 docker compose exec backend python -m app.manage create-user admin --role teacher --admin   # first admin
 ```
 
 The first line builds the student notebook images, which `docker compose` does not build. They are also
-what submissions are graded in, so they include Otter-Grader.
+what submissions are graded in, so they include Otter-Grader. `--network=host` (and `network: host` in the
+compose files) makes builds use the server's own DNS: without it, a firewall that blocks outside DNS
+servers stops them with "Failed to resolve 'pypi.org'".
 
 The last command asks for the password twice. It is never written to a file; Postgres only stores its
 Argon2 hash. The server's database starts empty: accounts made on a laptop are not copied, so create

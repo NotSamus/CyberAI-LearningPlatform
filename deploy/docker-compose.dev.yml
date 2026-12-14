@@ -20,7 +20,9 @@ services:
       - pg-data:/var/lib/postgresql/data
 
   jupyterhub:
-    build: ./jupyterhub
+    build:
+      context: ./jupyterhub
+      network: host               # pip install uses this computer's DNS; some servers block Docker's own
     # This computer only, unless ./dev.sh --lan sets LISTEN_ADDRESS (Docker's published ports also get
     # past a Linux server's firewall, so an address left open here is open to the network)
     ports: ["${LISTEN_ADDRESS:-127.0.0.1}:8081:8000"]
@@ -52,7 +54,9 @@ services:
     networks: [users]
 
   grader:                         # runs Otter in throwaway containers (../grader); backend on the host -> localhost:8090
-    build: ../grader
+    build:
+      context: ../grader
+      network: host               # same reason as the hub's
     ports: ["127.0.0.1:8090:8000"]  # this computer only, also with dev.sh --lan
     environment:
       GRADER_TOKEN: ${GRADER_TOKEN:-dev-grader-token}

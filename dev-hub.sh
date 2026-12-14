@@ -16,7 +16,8 @@ fi
 
 if ! docker image inspect cyberai/notebook-cpu:latest >/dev/null 2>&1; then
   echo "==> Building the student notebook image (first time only, a few minutes)..."
-  docker build -f images/cpu/Dockerfile -t cyberai/notebook-cpu:latest images
+  # --network=host: pip uses this computer's DNS; some servers block the one Docker falls back to
+  docker build --network=host -f images/cpu/Dockerfile -t cyberai/notebook-cpu:latest images
 fi
 docker compose -f docker-compose.dev.yml up -d --build jupyterhub
 echo "==> JupyterHub: http://localhost:8081   logs: docker compose -f deploy/docker-compose.dev.yml logs -f"

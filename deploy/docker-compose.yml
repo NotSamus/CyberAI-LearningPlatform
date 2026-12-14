@@ -1,4 +1,7 @@
 # Run from deploy/:  docker compose up -d --build
+# Every build has `network: host`: pip and npm then use the server's own DNS, because a university
+# firewall can block the one Docker falls back to ("Failed to resolve 'pypi.org'"). Builds only: the
+# running containers keep the separate networks below.
 services:
   caddy:
     image: caddy:2
@@ -15,6 +18,7 @@ services:
   frontend:                       # Next.js (expects frontend/Dockerfile running `next start` on :3000)
     build:
       context: ../frontend
+      network: host
       args:
         NEXT_PUBLIC_HUB_ORIGIN: ${HUB_ORIGIN}
     restart: unless-stopped
@@ -24,6 +28,7 @@ services:
     build:
       context: ..                 # project root: the image needs api/ and sql/ (migrations)
       dockerfile: api/Dockerfile
+      network: host
     restart: unless-stopped
     environment:
       APP_ORIGIN: ${APP_ORIGIN}
@@ -39,7 +44,9 @@ services:
     networks: [web, data, grading]
 
   grader:                         # runs Otter-Grader on notebooks, each in a throwaway locked-down container
-    build: ../grader
+    build:
+      context: ../grader
+      network: host
     restart: unless-stopped
     environment:
       GRADER_TOKEN: ${GRADER_TOKEN:?set it in deploy/.env}
@@ -63,7 +70,9 @@ services:
     networks: [data]              # student containers can never reach this network
 
   jupyterhub:
-    build: ./jupyterhub
+    build:
+      context: ./jupyterhub
+      network: host
     restart: unless-stopped
     environment:
       APP_ORIGIN: ${APP_ORIGIN}
