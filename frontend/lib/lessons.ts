@@ -253,6 +253,9 @@ export function youtubeId(url: string): string | null {
 //   - [x] an option       correct (several may be)
 //   = an answer           an accepted answer: makes it a short-answer question
 //   > why                 the explanation
+//
+// The server reads the same text from a zipped folder of lectures (_blocks in api/app/lesson_folder.py):
+// change the two together.
 export function importText(source: string): Block[] {
   const blocks: Block[] = [];
   const lines = source.replace(/\r\n?/g, "\n").split("\n");

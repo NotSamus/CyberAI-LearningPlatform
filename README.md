@@ -23,6 +23,7 @@ api/app/teach.py               teacher-only API behind Teach: assignments, cours
 api/app/lessons.py             lessons: their blocks, who sees which, knowledge checks (checked on the server), pictures
 api/app/lesson_routes.py       lessons over HTTP: the teacher API behind Teach > Lessons, and reading and answering for everyone
 api/app/lesson_zip.py          lessons as a .zip with their pictures and linked notebooks: export, and import here or on another platform
+api/app/lesson_folder.py       a zipped folder of lectures (lecture.md files), read as if it were such an export
 api/app/exports.py             students' progress and grades as CSV or Excel, for one course or every student (teachers only)
 api/app/jupyter/               OAuth2 provider for JupyterHub, hub REST client, launch and submit API (copies notebooks to and from students)
 grader/                        grading service: runs Otter-Grader in throwaway locked-down containers (its own Docker image)
@@ -426,6 +427,34 @@ README.txt                            what the file is
 The blocks are as stored, except that a picture or notebook is named by its file in the `.zip`
 (`"image"`, `"notebook"`) instead of an id. A file is at most 100 MB (and 200 lessons); Export refuses to
 make one that Import would not take back.
+
+#### Importing a folder of lectures
+
+Import also takes a folder of lectures written as text files. Compress the whole folder (on a Mac:
+right-click, Compress) and choose the `.zip`. Nothing has to be built first:
+
+```
+AI-lecture/01-intro/lecture.md                     a lesson; lessons come in the order of their folders' names
+AI-lecture/01-intro/diagrams/loop.png              a picture it shows
+AI-lecture/01-intro/python-lab/python-lab.ipynb    a notebook it links to, with its data files beside it
+```
+
+`lecture.md` is the text the editor takes under "Write or paste a whole lesson as text", plus three things:
+
+```
+---
+title: Introduction
+summary: What the course is about.
+---
+![what it shows](diagrams/loop.png)      a picture, on a line of its own
+[[notebook: python-lab]]                 a link to python-lab/python-lab.ipynb, on a line of its own
+```
+
+Without a `title:` the lesson is named after its folder. A notebook's assignment is named after the
+notebook's first heading. Files beside a notebook whose names start with `.` or `_` are left out, and so is
+everything no lecture leads to. Lectures further down than the others (`AI-lecture/old/01-intro/lecture.md`)
+are left out too, and the import says which. Importing the same folder again adds the lessons again: it does
+not update the ones already there.
 
 ## Assignments
 

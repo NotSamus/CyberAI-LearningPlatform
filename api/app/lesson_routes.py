@@ -254,10 +254,11 @@ def export_lessons(
 
 @teach_router.post("/lesson-imports", status_code=201)
 async def import_lessons(request: Request, teacher: PlatformUser = Depends(require_teacher), db: Session = Depends(get_db)):
-    """Lessons from a .zip that Export made, here or on another platform (app/lesson_zip.py), as
-    drafts. A web form with `file`, and `for`: "none" (the default), "everyone" or a course's id,
-    which the lessons and their new assignments are given to. The form is read here and not declared
-    as parameters, so that the account check above comes first (as for pictures, above).
+    """Lessons from a .zip that Export made, here or on another platform (app/lesson_zip.py), or from
+    a zipped folder of lectures written as text files (app/lesson_folder.py), as drafts. A web form
+    with `file`, and `for`: "none" (the default), "everyone" or a course's id, which the lessons and
+    their new assignments are given to. The form is read here and not declared as parameters, so that
+    the account check above comes first (as for pictures, above).
 
     Autograded notebooks go through Otter, as on Upload notebook: that takes as long as running each
     of them twice, and needs the grading service."""

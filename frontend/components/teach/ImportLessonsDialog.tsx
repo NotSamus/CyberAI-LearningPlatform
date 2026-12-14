@@ -9,7 +9,8 @@ import { message } from "@/lib/errors";
 import { MAX_IMPORT_BYTES, type LessonImport } from "@/lib/lessons";
 
 // "Import": lessons from a .zip that Export made, on this platform or another one, with their
-// pictures and the notebooks they link to (api/app/lesson_zip.py). They come in as drafts, given
+// pictures and the notebooks they link to (api/app/lesson_zip.py), or from a zipped folder of
+// lectures written as text files (api/app/lesson_folder.py). They come in as drafts, given
 // to whom "For" says; `audience` is what it starts at, as in NewLessonDialog. `onImported` reloads
 // the list behind the dialog, which then says what was made.
 export default function ImportLessonsDialog({ open, onClose, onImported, courses, audience: preset = "none" }: {
@@ -33,7 +34,7 @@ export default function ImportLessonsDialog({ open, onClose, onImported, courses
     e.preventDefault();
     if (!file) return;
     if (file.size > MAX_IMPORT_BYTES) {
-      setError(`The file is larger than ${MAX_IMPORT_BYTES / (1024 * 1024)} MB. Export fewer lessons at a time.`);
+      setError(`The file is larger than ${MAX_IMPORT_BYTES / (1024 * 1024)} MB. Import fewer lessons at a time.`);
       return;
     }
     setBusy(true);
@@ -88,8 +89,19 @@ export default function ImportLessonsDialog({ open, onClose, onImported, courses
           <div className="dialog-body">
             <FileDrop
               accept=".zip" what="a .zip file" file={file} busy={busy} required onFile={(f) => { setFile(f); setError(""); }}
-              hint={`Made with Export on Teach > Lessons, here or on another platform. At most ${MAX_IMPORT_BYTES / (1024 * 1024)} MB.`}
+              hint={`Made with Export on Teach > Lessons, or a whole folder of lectures, zipped. At most ${MAX_IMPORT_BYTES / (1024 * 1024)} MB.`}
             />
+            <details>
+              <summary>How to set up a folder of lectures</summary>
+              <p className="muted">
+                Give each lesson a folder of its own with a <code>lecture.md</code> in it, and compress the whole folder
+                (on a Mac: right-click it, then Compress). Lessons come in the order of their folders&apos; names. The text is
+                written as in the lesson editor&apos;s &quot;Write or paste a whole lesson as text&quot;, and can start
+                with <code>title:</code> and <code>summary:</code> lines between two lines of <code>---</code>. On a line of its
+                own, <code>![what it shows](diagrams/loop.png)</code> is a picture, and <code>[[notebook: lab]]</code> links
+                to <code>lab/lab.ipynb</code> beside the lecture, with the data files in that folder.
+              </p>
+            </details>
             <label>
               For
               <select value={audience} disabled={busy} onChange={(e) => setAudience(e.target.value)}>

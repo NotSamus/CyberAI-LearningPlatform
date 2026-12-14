@@ -52,7 +52,9 @@ here. They arrive as drafts with their pictures and the notebooks they link to; 
 through the grading service again, so it must be running. The `.zip` holds the notebooks' solutions and
 the knowledge checks' answers: treat it like the teacher's own files. Nothing to set up: no new setting,
 no migration. An import may be up to 101 MB: Caddy lets that through as it is, but a proxy the university
-puts in front of this server must allow requests that large to `/api/teach/lesson-imports`.
+puts in front of this server must allow requests that large to `/api/teach/lesson-imports`. It must
+also wait several minutes for the answer: preparing autograded notebooks took 3.5 minutes for three of them,
+and a proxy that gives up sooner shows an error for an import that still goes through.
 
 ### Updating a server that is already running
 

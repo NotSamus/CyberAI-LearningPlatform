@@ -90,7 +90,7 @@ export default function LessonsPage() {
       {items.length === 0 && archived.length === 0 ? (
         <EmptyState icon={BookOpen} title="No lessons yet" action={<>{newLesson}{importButton}</>}>
           Write your first lesson: start with a title, then add text, code, pictures and knowledge checks. Or import
-          lessons exported from another platform.
+          lessons exported from another platform, or a zipped folder of lectures.
         </EmptyState>
       ) : (
         <>

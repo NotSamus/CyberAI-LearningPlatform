@@ -30,6 +30,9 @@ nobody or to whom the teacher chose. A linked notebook becomes a draft assignmen
 chosen on Upload notebook, unless an assignment with the same title and the same file is here
 already: the lesson then links to that one.
 
+A zipped folder of lectures written as text files (lecture.md) can be imported too: without a
+lessons.json, `read` has app/lesson_folder.py say what an export of it would, and goes on the same way.
+
 The routes are in app/lesson_routes.py.
 """
 import io
@@ -44,7 +47,7 @@ from pydantic import BaseModel, Field, ValidationError
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session, undefer
 
-from app import assignments, lessons
+from app import assignments, lesson_folder, lessons
 from app.exports import file_stem
 from app.lessons import LessonError
 from app.models import Assignment, Lesson, LessonImage
@@ -226,10 +229,11 @@ class _Files:
 
     def __init__(self, archive: zipfile.ZipFile):
         self.archive, self.total = archive, 0
+        self.plain_names = True         # False for a teacher's own folder, whose names are what they are
 
     def read(self, path: str, limit: int) -> bytes | None:
         """The file's contents, or None when the .zip has no such file."""
-        if len(path) > 255 or not _PATH.fullmatch(path):
+        if self.plain_names and (len(path) > 255 or not _PATH.fullmatch(path)):
             raise LessonError(f'"{path[:100]}" is not the name of a file in a lessons export.')
         try:
             info = self.archive.getinfo(path)
@@ -328,13 +332,25 @@ def read(db: Session, data: bytes) -> Found:
     if data.count(b"PK\x01\x02") > MAX_ENTRIES:
         raise LessonError(f"This file holds more than {MAX_ENTRIES:,} files. Export fewer lessons at a time.")
     try:
-        files = _Files(zipfile.ZipFile(io.BytesIO(data)))
+        try:        # the Mac's Compress writes names in UTF-8 without marking them as such
+            files = _Files(zipfile.ZipFile(io.BytesIO(data), metadata_encoding="utf-8"))
+        except UnicodeDecodeError:
+            files = _Files(zipfile.ZipFile(io.BytesIO(data)))
     except (zipfile.BadZipFile, ValueError, OSError):
-        raise LessonError("This is not a .zip file. Choose a file exported from Teach > Lessons.")
+        raise LessonError("This is not a .zip file. Choose a file exported from Teach > Lessons, or a zipped folder of lectures.")
+    found, written = Found(), {}
     raw = files.read("lessons.json", MAX_CONTENTS_BYTES)
     if raw is None:
-        raise LessonError("This .zip is not a lessons export: there is no lessons.json in it.")
-    contents = _parse(_Contents, raw, "lessons.json")
+        files.plain_names = False
+        folder = lesson_folder.as_export(files)
+        if folder is None:
+            raise LessonError(
+                "There are no lessons in this .zip. Choose a file exported from Teach > Lessons, or a zipped folder "
+                f"with a {lesson_folder.LECTURE} in each lesson's folder."
+            )
+        listed, written, found.warnings = folder
+        raw = _json({"format": FORMAT, "version": VERSION, **listed})
+    contents = _parse(_Contents, raw, "The folder" if written else "lessons.json")
     if contents.format != FORMAT:
         raise LessonError("This .zip is not a lessons export from this platform.")
     if contents.version > VERSION:
@@ -342,9 +358,8 @@ def read(db: Session, data: bytes) -> Found:
     if not contents.lessons:
         raise LessonError("There are no lessons in this file.")
 
-    found = Found()
     for path in contents.lessons:
-        raw = files.read(path, MAX_LESSON_FILE_BYTES)
+        raw = _json(written[path]) if path in written else files.read(path, MAX_LESSON_FILE_BYTES)
         if raw is None:
             raise LessonError(f"lessons.json lists {path}, but the file has no {path} in it.")
         found.lessons.append(_lesson(raw, path))

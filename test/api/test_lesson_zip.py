@@ -11,7 +11,7 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import func, select
 
-from app import grading, lesson_zip, lessons
+from app import assignments, grading, lesson_zip, lessons
 from app.main import app
 from app.models import Assignment, Lesson, LessonImage
 from conftest import notebook_file, upload
@@ -256,7 +256,7 @@ def test_what_a_file_leaves_out_only_leaves_its_block_empty(people, db):
 
 
 @pytest.mark.parametrize("files, refusal", [
-    ({"notes.txt": b"hello"}, "This .zip is not a lessons export: there is no lessons.json in it."),
+    ({"notes.txt": b"hello"}, "There are no lessons in this .zip."),
     ({"lessons.json": b"{not json"}, "lessons.json cannot be read"),
     ({"lessons.json": {"format": "other", "version": 1, "lessons": ["a.json"]}}, "not a lessons export from this platform"),
     ({"lessons.json": {"format": "cyberai-lessons", "version": 2, "lessons": ["a.json"]}}, "newer version of the platform"),
@@ -281,11 +281,121 @@ def test_files_that_are_refused_leave_nothing_behind(people, db, files, refusal)
     assert stored(db) == (0, 0, 0)
 
 
+LECTURE = """---
+title: Loops: the basics
+summary: Doing things again.
+---
+
+# Loops
+A loop repeats.
+
+![A loop](diagrams/my%20loop.png)
+
+## In code
+``` python
+for n in range(3):
+    print(n)  # ![not a picture](x.png)
+```
+> [!TIP] Count from 0.
+> Always.
+
+?? What does range(3) end at?
+- [ ] 3
+- [x] 2
+> It stops before 3.
+
+?? Which word starts a loop?
+= for
+= while
+
+[[notebook: lab]]
+![Gone](../../secret.png)
+"""
+
+
+def test_a_zipped_folder_of_lectures(people, db, otter):
+    teacher, _, _ = people
+    notebook = json.loads(otter_master())
+    notebook["cells"].insert(1, {"cell_type": "markdown", "id": "intro", "metadata": {}, "source": ["Hi\n", "# Lab: loops\n"]})
+    notebook = json.dumps(notebook).encode()
+    picture = b"\x89PNG\r\n\x1a\n a loop"
+    content = zipped({
+        "Course (1)/10-end/lecture.md": b"Bye.",
+        "Course (1)/2-loops/lecture.md": LECTURE.replace("\n", "\r\n").encode("utf-8-sig"),      # as Windows saves it
+        "Course (1)/2-loops/diagrams/my loop.png": picture,
+        "Course (1)/2-loops/lab/lab.ipynb": notebook,
+        "Course (1)/2-loops/lab/data.csv": b"1,2",
+        "Course (1)/2-loops/lab/.DS_Store": b"x",
+        "Course (1)/2-loops/lab/more/unused.csv": b"x",
+        "Course (1)/old/1-draft/lecture.md": b"Not ready.",
+        "Course (1)/README.md": b"About this folder",
+        "__MACOSX/Course (1)/2-loops/._lecture.md": b"x",
+    })
+    r = bring_in(teacher, content)
+    assert r.status_code == 201, r.text
+    assert r.json() == {
+        "lessons": [{"id": 1, "title": "Loops: the basics"}, {"id": 2, "title": "10-end"}],      # 2 before 10
+        "notebooks_added": ["Lab: loops"], "notebooks_linked": [],
+        "warnings": [
+            "Left out, as they are further down than the other lessons: Course (1)/old/1-draft.",
+            '"Loops: the basics": the picture secret.png is not in the file, so its block is empty.',
+        ],
+    }
+    lesson = teacher.get("/api/teach/lessons/1").json()
+    assert (lesson["summary"], lesson["published"]) == ("Doing things again.", False)
+    made = [{k: v for k, v in block.items() if k not in ("id", "picture")} for block in lesson["blocks"]]
+    for option in made[5]["options"]:
+        del option["id"]
+    assert made == [
+        {"type": "text", "text": "# Loops\nA loop repeats."},
+        {"type": "image", "image_id": 1, "alt": "A loop"},
+        {"type": "text", "text": "## In code"},
+        {"type": "code", "language": "python", "code": "for n in range(3):\n    print(n)  # ![not a picture](x.png)"},
+        {"type": "callout", "tone": "tip", "text": "Count from 0.\nAlways."},
+        {"type": "multiple_choice", "question": "What does range(3) end at?", "explanation": "It stops before 3.",
+         "options": [{"text": "3", "correct": False}, {"text": "2", "correct": True}]},
+        {"type": "short_answer", "question": "Which word starts a loop?", "explanation": "", "answers": ["for", "while"]},
+        {"type": "assignment", "assignment_id": 1},
+        {"type": "image", "image_id": None, "alt": "Gone"},
+    ]
+    assert teacher.get("/api/lessons/1/images/1").content == picture
+    lab = db.scalar(select(Assignment))
+    assert (lab.master, lab.points, assignments.data_bytes(db, lab.id)) == (notebook, 5.0, {"data.csv": b"1,2"})
+
+    # Once more: the lessons are added again, the same notebook is not.
+    assert bring_in(teacher, content).json()["notebooks_linked"] == ["Lab: loops"]
+    assert stored(db) == (4, 2, 1)
+    # A .zip of one lecture, or of what is in the folder, works too.
+    assert bring_in(teacher, zipped({"lecture.md": b"Hello"})).json()["lessons"][0]["title"] == "Lesson"
+
+
+def test_accents_in_names_from_a_mac(people, db):
+    """The Mac's Compress writes names in UTF-8 without the mark that says so; Python would read them as cp437."""
+    teacher, _, _ = people
+    content = zipped({"a/lecture.md": "![Un gráfico](gráfico.png)".encode(), "a/gr__fico.png": b"\x89PNG\r\n\x1a\n"})
+    r = bring_in(teacher, content.replace(b"gr__fico", "gráfico".encode()))
+    assert r.status_code == 201 and r.json()["warnings"] == [], r.text
+    assert stored(db) == (1, 1, 0)
+
+
+@pytest.mark.parametrize("files, refusal", [
+    ({"a/lecture.md": "año".encode("latin-1")}, "a/lecture.md is not plain text. Save it as UTF-8 text."),
+    ({"a/lecture.md": b"---\ntitle: " + b"x" * 121 + b"\n---\nHi"}, "a/lecture.md: Titles are 1 to 120"),
+    ({"a/lecture.md": b"![A](a.svg)", "a/a.svg": b"<svg/>"}, "a/a.svg is not a PNG, JPEG, GIF or WebP picture."),
+    ({"a/lecture.md": b"[[notebook: lab]]", "a/lab/lab.ipynb": b"[]"}, "The notebook a/lab/lab.ipynb: This file is not a valid Jupyter notebook."),
+])
+def test_folders_that_are_refused_leave_nothing_behind(people, db, files, refusal):
+    teacher, _, _ = people
+    r = bring_in(teacher, zipped(files))
+    assert r.status_code == 400 and refusal in r.json()["detail"], r.text
+    assert stored(db) == (0, 0, 0)
+
+
 def test_what_is_too_large(people, db, monkeypatch):
     teacher, _, _ = people
     write(teacher, assignment_id=None)
     content = export(teacher).content
-    assert bring_in(teacher, b"not a zip").json()["detail"] == "This is not a .zip file. Choose a file exported from Teach > Lessons."
+    assert bring_in(teacher, b"not a zip").json()["detail"] == "This is not a .zip file. Choose a file exported from Teach > Lessons, or a zipped folder of lectures."
 
     monkeypatch.setattr(lessons, "MAX_IMAGE_BYTES", 1024 * 1024)
     assert bring_in(teacher, content).json()["detail"] == "01-tls-basics/images/1.png is larger than 1 MB."

@@ -21,6 +21,10 @@ const nextConfig: NextConfig = {
     // every request to its own limit (api/app/main.py). In production Caddy sends /api straight to
     // the backend and this does not apply.
     middlewareClientMaxBodySize: "101mb",
+    // Also for `next dev` only: how long it waits for the backend to answer. The default, 30 seconds,
+    // is less than Otter takes to prepare an autograded notebook, and the page would then show an
+    // error for an upload that still goes through. As long as GRADER_TIMEOUT in api/app/grading.py.
+    proxyTimeout: 3_600_000,
   },
   async headers() {
     return [
