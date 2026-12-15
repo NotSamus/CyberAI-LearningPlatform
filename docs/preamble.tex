@@ -1,0 +1,85 @@
+% Shared look of the three documents (the style of the liquor-ordering method PDFs, in the site's navy and orange).
+% Each document sets \doctitle before \input{preamble}. Build with ./build.sh.
+\documentclass[11pt]{article}
+\usepackage[letterpaper, margin=0.9in, headheight=14pt]{geometry}
+\usepackage{fontspec}
+\usepackage{libertinus-otf}
+\usepackage[table]{xcolor}
+\usepackage{booktabs, array, tabularx, fancyhdr, lastpage, enumitem, needspace, amsmath, listings}
+\usepackage[most]{tcolorbox}
+\usepackage{tikz}
+\usetikzlibrary{positioning, arrows.meta, fit, backgrounds}
+\usepackage[hidelinks]{hyperref}
+
+% the site's colours: navy bar (--navy), orange spark and links (--accent), their tints
+\definecolor{ink}{HTML}{1F2937}
+\definecolor{muted}{HTML}{6B7280}
+\definecolor{rule}{HTML}{D1D5DB}
+\definecolor{soft}{HTML}{9CA3AF}
+\definecolor{accent}{HTML}{041E43}
+\definecolor{accentsoft}{HTML}{EEF2F8}
+\definecolor{spark}{HTML}{B35300}
+\definecolor{sparksoft}{HTML}{FFF0E0}
+\definecolor{good}{HTML}{166534}
+\definecolor{goodsoft}{HTML}{ECFDF3}
+\color{ink}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+\renewcommand{\arraystretch}{1.2}
+\setlist{itemsep=2pt, topsep=3pt}
+\setlist[enumerate]{label=\textbf{\arabic*.}}
+
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\headrule}{\color{rule}\hrule width\headwidth height\headrulewidth}
+\fancyhead[L]{\small\color{muted}CyberAI Learning Platform}
+\fancyhead[R]{\small\color{muted}\doctitle}
+\fancyfoot[L]{\footnotesize\color{muted}December 15, 2026}
+\fancyfoot[R]{\footnotesize\color{muted}Page \thepage{} of \pageref{LastPage}}
+
+\newcommand{\sectiontitle}[1]{\Needspace{8\baselineskip}\vspace{12pt}{\large\bfseries\color{accent}#1}\par\vspace{2pt}{\color{rule}\hrule}\vspace{5pt}}
+\newcommand{\stat}[2]{%
+  \begin{tcolorbox}[enhanced, colback=accentsoft, colframe=accentsoft, arc=3pt, boxrule=0pt,
+    left=8pt, right=8pt, top=6pt, bottom=6pt, width=\linewidth]
+    {\footnotesize\color{muted}#1\strut}\\[1pt]{\Large\bfseries #2\strut}
+  \end{tcolorbox}}
+\newcommand{\daystat}[3]{%
+  \begin{tcolorbox}[enhanced, colback=accentsoft, colframe=accentsoft, arc=3pt, boxrule=0pt,
+    left=8pt, right=8pt, top=6pt, bottom=6pt, halign=flush left]
+    {\footnotesize\color{muted}#1}\\[1pt]{\large\bfseries #2}\\[1pt]{\small #3}
+  \end{tcolorbox}}
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+\newcolumntype{P}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcommand{\colhead}[1]{{\footnotesize\color{muted}#1}}
+\newcommand{\striped}{\rowcolors{2}{white}{accentsoft}}
+\newcommand{\best}{\cellcolor{accent!10}}
+\newcommand{\note}[1]{{\footnotesize\color{muted}#1}}
+\newtcbox{\tagbox}{on line, colback=sparksoft, colframe=spark!40, coltext=spark, boxrule=0.3pt, arc=2pt,
+  left=2.5pt, right=2.5pt, top=0.6pt, bottom=0.6pt, boxsep=0pt, fontupper=\scriptsize\bfseries}
+\newtcbox{\okbox}{on line, colback=goodsoft, colframe=good!40, coltext=good, boxrule=0.3pt, arc=2pt,
+  left=2.5pt, right=2.5pt, top=0.6pt, bottom=0.6pt, boxsep=0pt, fontupper=\scriptsize\bfseries}
+\newtcolorbox{formula}{colback=white, colframe=rule, boxrule=0.5pt, arc=2pt, left=8pt, right=8pt, top=6pt, bottom=6pt, halign=center}
+\newtcolorbox{keybox}{colback=accentsoft, colframe=spark, boxrule=0pt, leftrule=3pt, arc=2pt, left=10pt, right=10pt, top=6pt, bottom=6pt}
+\newtcolorbox{warnbox}{colback=sparksoft, colframe=spark, boxrule=0pt, leftrule=3pt, arc=2pt, left=10pt, right=10pt, top=6pt, bottom=6pt}
+
+% \cmd{...}: code, file names and settings written as they are typed (underscores and -- kept, # doubled, so not in \cmd)
+\newcommand{\cmd}[1]{\texttt{\detokenize{#1}}}
+% the site's buttons and places, as they read on screen
+\newcommand{\ui}[1]{\textbf{#1}}
+% the "..." menu at the end of a row (the site draws it as three dots)
+\newcommand{\dotsmenu}{{\large$\cdots$}}
+% commands to type: a grey box, nothing turned into dashes or quotes
+\lstset{basicstyle=\ttfamily\small, columns=fullflexible, keepspaces=true, breaklines=true, upquote=true,
+  showstringspaces=false, commentstyle=\color{muted}}
+\newtcblisting{shell}{listing only, colback=accentsoft, colframe=accentsoft, boxrule=0pt, arc=2pt,
+  left=6pt, right=6pt, top=2pt, bottom=2pt, listing options={language=bash, keywordstyle={}, basicstyle=\ttfamily\footnotesize}}
+\newtcblisting{plain}{listing only, colback=white, colframe=rule, boxrule=0.5pt, arc=2pt,
+  left=6pt, right=6pt, top=2pt, bottom=2pt}
+
+% title block: kicker, title, one line under it
+\newcommand{\doctop}[3]{%
+  {\footnotesize\color{muted}\MakeUppercase{#1}\par}\vspace{-4pt}
+  {\fontsize{26}{30}\selectfont\bfseries #2\par}\vspace{-1pt}
+  {\color{muted}#3\par}\vspace{8pt}}

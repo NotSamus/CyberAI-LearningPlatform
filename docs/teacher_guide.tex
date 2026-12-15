@@ -1,0 +1,342 @@
+% How a teacher writes lessons, gives notebook assignments and grades. Build with ./build.sh (writes "Teacher guide.pdf" one folder up).
+\newcommand{\doctitle}{Teacher guide}
+\input{preamble}
+
+\begin{document}
+
+\doctop{CyberAI Learning Platform}{Teacher guide}
+  {Writing lessons, giving notebook assignments and grading \textperiodcentered{} as of December 15, 2026}
+
+\noindent
+\begin{minipage}[t]{0.235\linewidth}\stat{Notebook upload}{10 MB}\end{minipage}\hfill
+\begin{minipage}[t]{0.235\linewidth}\stat{Data files per notebook}{20, 50 MB}\end{minipage}\hfill
+\begin{minipage}[t]{0.235\linewidth}\stat{Picture in a lesson}{5 MB}\end{minipage}\hfill
+\begin{minipage}[t]{0.235\linewidth}\stat{Tries per check}{3}\end{minipage}
+
+\begin{keybox}
+\textbf{In one paragraph.} Everything a teacher does is under \ui{Teach}, in the navy bar. Group your students into a
+\textbf{course}, write \textbf{lessons} in the site (they save as you type; students get them when you press
+\ui{Publish}), and upload Jupyter notebooks as \textbf{assignments}. A notebook written in Otter-Grader's format is
+graded by itself within minutes of each submission; any other notebook waits for you in the assignment's
+\ui{Gradebook}. Progress and grades come out as an Excel or CSV file.
+\end{keybox}
+
+\sectiontitle{1. Where things are}
+
+After logging in, teachers land on \ui{Teach > Overview}: what waits to be graded, what is due in the coming week with
+how many have handed it in, and what needs attention (drafts, changes not published, assignments given to nobody).
+Your own \ui{Home} shows what students see, with drafts marked.
+
+{\striped
+\begin{tabularx}{\linewidth}{@{}P{3.2cm}L@{}}
+\toprule
+\colhead{Teach tab} & \colhead{What it is for} \\
+\midrule
+Overview & What needs you today. \\
+Courses & Groups of students. A course's page has its \ui{Content} (lessons in order, and assignments), its
+          \ui{Students} and its \ui{Announcements}. \\
+Lessons & Every lesson, with its status, its order, and \ui{Import} and \ui{Export}. \\
+Assignments & Every notebook assignment; each has a \ui{Gradebook} and a \ui{Settings} tab. \\
+Announcements & Short messages to everyone or to one course. \\
+\bottomrule
+\end{tabularx}}
+
+Accounts are made by an admin (\ui{Admin > Accounts}); see the \emph{Server guide} for the first one. A student has
+only a username, never a real name. For now every teacher sees and manages every course, lesson and assignment.
+
+\sectiontitle{2. A first class, step by step}
+
+\begin{enumerate}
+  \item \textbf{Accounts.} An admin adds each student under \ui{Admin > Accounts > Add account}. The site makes up a
+        username (like \cmd{swiftfalcon482}) and a password, and shows the password once: hand it over right away.
+  \item \textbf{A course.} \ui{Teach > Courses}: make the course and add its students. Anything given to the course
+        reaches students added to it later too.
+  \item \textbf{A lesson.} On the course's page, start a lesson, write it, and press \ui{Publish} (sections 3 to 6).
+  \item \textbf{An assignment.} On the course's page, upload a notebook, check its \ui{Settings}, and press
+        \ui{Publish} (sections 8 and 9).
+  \item \textbf{An announcement}, so students know where to start (section 11).
+\end{enumerate}
+
+\sectiontitle{3. Writing a lesson}
+
+Press \ui{New lesson} (on \ui{Teach > Lessons} or a course's page), type a title, choose who gets it, and the editor
+opens. A lesson is a list of blocks:
+
+{\striped
+\begin{tabularx}{\linewidth}{@{}P{3.4cm}L@{}}
+\toprule
+\colhead{Block} & \colhead{What it is} \\
+\midrule
+Text & Markdown, as in a notebook's text cells: headings, lists, links, tables, inline code. \\
+Code & A snippet with a language label, shown in that language's colours (Python, Bash, SQL, C, Java and about
+       thirty more). \\
+Callout & A note, tip or warning box. \\
+Picture & PNG, JPEG, GIF or WebP up to 5 MB: choose a file, or paste or drop it anywhere in the lesson. \\
+Video & A YouTube link, shown as a player. \\
+Notebook & A link to a notebook assignment, shown to the students that assignment is given to. \\
+Multiple choice & A knowledge check with 2 to 8 options, optionally with a picture. \\
+Short answer & A knowledge check where the student types the answer. \\
+\bottomrule
+\end{tabularx}}
+
+\textbf{Writing fast.} There is no Save button: everything is saved a moment after you stop typing. Text blocks show
+the result and turn into a text field when clicked, like notebook cells.
+
+{\striped
+\begin{tabularx}{\linewidth}{@{}P{4.4cm}L@{}}
+\toprule
+\colhead{Type or press} & \colhead{What it does} \\
+\midrule
+\cmd{/} at the start of a line & The menu of blocks. \cmd{/mu} + Enter gives a multiple-choice question,
+                                 \cmd{/pic} + Enter a picture. \\
+Ctrl + Enter (Cmd + Enter on a Mac) & A new text block below the one you are in. \\
+Enter, in a question & The next option. \\
+\cmd{*} at the start of an option & Ticks it as correct. \\
+Paste or drop a picture & A picture block where you are (or fills a picture question that has none). \\
+\bottomrule
+\end{tabularx}}
+
+\ui{Blocks | Freestyle}, next to \ui{Preview}, picks how the editor looks: every block as a card, or the lesson as one
+page like a word processor. Each block has a handle on its left to drag it, or click for a menu to move, copy or
+delete it. Only the look changes; students see the same lesson either way. \ui{Preview} shows your working copy as a
+student would see it.
+
+Headings written with \texttt{\#}, \texttt{\#\#} and \texttt{\#\#\#} in text blocks are the lesson's
+\textbf{topics}: they show under the lesson in the list beside the editor, and as a menu on the page students read.
+
+\sectiontitle{4. A whole lesson as text}
+
+At the bottom of the editor, \ui{Write or paste a whole lesson as text} turns one piece of text into blocks.
+\ui{Show an example} fills this one in:
+
+\begin{plain}
+## Why HTTPS matters
+HTTPS wraps HTTP in **TLS**, so nobody on the network can read or change the traffic.
+
+> [!TIP] Look for the padlock in the address bar.
+
+``` python
+import ssl
+print(ssl.OPENSSL_VERSION)
+```
+
+?? Which port does HTTPS use unless told otherwise?
+- [ ] 80
+- [x] 443
+- [ ] 22
+> Port 443. Port 80 is plain HTTP.
+
+?? What does TLS stand for?
+= Transport Layer Security
+> It replaced SSL.
+\end{plain}
+
+{\striped
+\begin{tabularx}{\linewidth}{@{}P{4.4cm}L@{}}
+\toprule
+\colhead{Write} & \colhead{To get} \\
+\midrule
+Markdown & Text blocks; each heading starts a new one. \\
+\cmd{?? } and a question & A knowledge check. Then \cmd{- [ ]} for a wrong option and \cmd{- [x]} for a right one,
+                          or \cmd{= } and an accepted answer (a short-answer question), and \cmd{> } for the
+                          explanation. \\
+Three backticks and a language & A code block. \\
+\cmd{> [!NOTE]}, \cmd{> [!TIP]}, \cmd{> [!WARNING]} & A callout. \\
+\bottomrule
+\end{tabularx}}
+
+\sectiontitle{5. Knowledge checks}
+
+\begin{itemize}
+  \item \textbf{Multiple choice}: one ticked option means students choose one; several ticked means they must choose
+        exactly those. \textbf{True or false} is the same block with the two options filled in.
+        \textbf{Picture + multiple choice} and \textbf{Picture + true or false} show a picture between the question
+        and the options (\cmd{/picture q} or \cmd{/picture t} in the block menu).
+  \item \textbf{Short answer}: right when it equals one of the accepted answers, ignoring capital letters and extra
+        spaces.
+  \item \textbf{Three tries} (``Try 2 of 3''). A wrong try is only told it is wrong; a right answer, or the third wrong
+        one, closes the question and shows the explanation and the right answer.
+  \item \textbf{Checked on the server}: the right answers never reach students' browsers before a question closes.
+  \item \textbf{Practice only}: checks never count towards a grade. A lesson's \ui{Progress} tab shows who opened and
+        completed it and, per question, how many got it right at the first try, in the end, or not at all.
+\end{itemize}
+
+When a published change alters what counts as right (the options or accepted answers), or removes the question,
+students' earlier answers to it are deleted and they are asked again. Fixing a typo keeps them.
+
+\sectiontitle{6. Publishing, order, tags and archiving}
+
+\begin{tcbraster}[raster columns=3, raster equal height, raster column skip=8pt]
+\daystat{Working copy}{Draft}{what you type; saved as you go; students see nothing}
+\daystat{Publish}{Published}{students get this version and keep it while you edit}
+\daystat{Edit again}{Changes not published}{until you press \ui{Publish changes}}
+\end{tcbraster}
+
+\ui{Publish} is refused, with the reasons, while a question is unfinished: no question text, fewer than two options,
+no correct option, no accepted answer, or a picture question with no picture.
+
+\begin{itemize}
+  \item \textbf{Who gets it}: \ui{For}, at the top of the editor: all students or one course.
+  \item \textbf{Order}: the arrows in the list of lessons (with one course chosen) set the order students see them in.
+  \item \textbf{Tags}: words that say what a lesson is about, next to \ui{For}. One click adds Cybersecurity or AI; any
+        other can be typed. Up to 8 per lesson, 30 characters each.
+  \item \textbf{Archive}, in a lesson's \dotsmenu{} menu: unpublishes it and moves it, with its pictures and answers,
+        to \ui{Archived} (the last choice of \ui{Show}). There, \ui{Restore} brings it back as a draft, and
+        \ui{Delete for good} removes it with everything in it, which cannot be undone.
+\end{itemize}
+
+\sectiontitle{7. Moving lessons: export and import}
+
+Lessons travel as a \cmd{.zip}, from a laptop to the server, or to keep a copy. \ui{Export as .zip} is in a lesson's
+\dotsmenu{} menu; \ui{Export} on \ui{Teach > Lessons} takes every lesson the list shows (choose a course to export that
+course's). \ui{Import} on the same page takes the \cmd{.zip} and who the lessons are for; they arrive as drafts after
+the lessons already there, each linked notebook as a draft assignment.
+
+\begin{warnbox}
+\textbf{Keep a lessons \cmd{.zip} away from students.} It holds the working copy of each lesson, its pictures, and
+every notebook it links to as you uploaded it: an autograded notebook with its solutions and hidden tests, and the
+answers to the knowledge checks. Nothing students did is in it.
+\end{warnbox}
+
+\textbf{A folder of lectures.} Import also takes a zipped folder of lectures written as text: one folder per lesson,
+each with a \cmd{lecture.md} (the format of section 4), the pictures it shows and the notebooks it links to. Lessons
+come in the order of their folders' names. Compress the whole folder (on a Mac: right-click, Compress) and import it.
+
+\begin{plain}
+AI-lecture/01-intro/lecture.md                     a lesson
+AI-lecture/01-intro/diagrams/loop.png              a picture it shows
+AI-lecture/01-intro/python-lab/python-lab.ipynb    a notebook it links to
+\end{plain}
+
+\Needspace{9\baselineskip}
+A \cmd{lecture.md} may start with a title and summary, and has two more kinds of line:
+
+\begin{plain}
+---
+title: Introduction
+summary: What the course is about.
+---
+![what it shows](diagrams/loop.png)      a picture, on a line of its own
+[[notebook: python-lab]]                 a link to python-lab/python-lab.ipynb
+\end{plain}
+
+Without a title the lesson is named after its folder; a notebook's assignment is named after its first heading.
+Importing the same folder again adds the lessons again: it does not update the ones already there.
+
+\sectiontitle{8. Notebook assignments}
+
+\begin{enumerate}
+  \item \ui{Teach > Assignments > Upload notebook}: the \cmd{.ipynb} (at most 10 MB), a title, a description, an
+        optional due date, and \ui{Data files (optional)}. It is stored as a draft given to nobody.
+  \item On its \ui{Settings} tab, choose who gets it: the students of a course, all students (including accounts
+        added later), or chosen students. The same tab edits the title, due date and points, downloads the notebook
+        (with or without solutions) and deletes the assignment.
+  \item Press \ui{Publish}. Students now see it on Home; \ui{Unpublish} hides it again.
+\end{enumerate}
+
+The first time a student opens it, they get their own copy in their notebook home, at
+\cmd{assignments/<folder>/}, which is never overwritten: it is their work.
+
+\textbf{Data files} (a CSV, JSON, images, a \cmd{.zip}, anything the notebook opens) are copied beside each student's
+notebook, so it opens them by name: \cmd{pd.read_csv("ports.csv")}. A copy a student deleted comes back the next time
+they open the assignment; one they changed is kept. Up to 20 files and 50 MB per assignment; names of letters,
+digits, dots, dashes, underscores and spaces, never a folder (put it in a \cmd{.zip}) and never a \cmd{.ipynb}. Add or
+remove them later in the \ui{Files} section of the \ui{Settings} tab.
+
+\textbf{Changing the notebook} is possible until the first student opens the assignment. \ui{Edit in JupyterLab} puts
+a copy (with solutions and tests, for an autograded one) into your own notebook files at \cmd{editing/<folder>/};
+edit and save it there, then press \ui{Use my edits}. \ui{Replace notebook} takes another file instead. Once a student
+has opened it, the notebook and its data files stay as they are.
+
+\sectiontitle{9. Autograded notebooks}
+
+A notebook written in Otter-Grader's \textbf{Otter Assign} format is graded by itself: questions with their
+solutions and tests, some of them hidden. Start from \cmd{assignments/otter-example/functions.ipynb} in the project.
+
+\begin{itemize}
+  \item \textbf{Run every test cell before uploading}: the value a test cell shows is what Otter expects.
+  \item On upload, Otter makes the students' version (no solutions, public tests only) and checks that your own
+        solutions pass your tests. A notebook that fails is refused with Otter's report. This takes about as long as
+        running the notebook twice.
+  \item Students see their score per question and whether its public tests passed. Running
+        \cmd{grader.check} in their notebook tells them what a public test reported. They never see the hidden tests.
+  \item Data files go into the autograder too, so submissions are graded with them although grading has no network.
+        If your \textsc{assignment config} cell already has a \cmd{files:} list, it must name every data file.
+\end{itemize}
+
+\begin{warnbox}
+\textbf{When a score looks wrong, read the notebook.} Otter runs the student's code and the tests in one process, so
+that code could read the hidden tests and sway its own score. The platform caps every question at its points and flags
+in the gradebook when the results claimed otherwise, but only reading the submission settles it.
+\end{warnbox}
+
+\sectiontitle{10. Grading}
+
+Each assignment's \ui{Gradebook} tab lists every student it is given to, when they opened and submitted it, and their
+score. Submitting again replaces the earlier submission and its grade; a submission after the due date is marked late.
+
+{\striped
+\begin{tabularx}{\linewidth}{@{}P{4.8cm}L@{}}
+\toprule
+\colhead{In the gradebook} & \colhead{What it does} \\
+\midrule
+Open & Puts a copy of the submission in your own notebook files (the student's are not touched). \\
+Download & The submitted notebook. \\
+Score and comment & Give or change the score; the comment is shown to the student. \\
+\ui{Save and next} & Saves the grade and opens the next submission waiting for one. \\
+\ui{Run the autograder again} & For a submission that could not be graded (the grader was down), or to check a score. \\
+Download as CSV & The whole table. \\
+\bottomrule
+\end{tabularx}}
+
+\begin{warnbox}
+\textbf{Read an opened submission; do not run it.} It is a student's code, and in your environment it would run with
+network access and with your files in reach: other students' submissions and the editing copies of autograded
+notebooks, hidden tests included. The autograder is the safe place to run submissions.
+\end{warnbox}
+
+\sectiontitle{11. Courses and announcements}
+
+A course is a named group of students. An assignment or announcement given to a course reaches its students,
+including ones added later. Deleting a course keeps its lessons and assignments, given to nobody until you give them
+out again. \ui{Teach > Announcements} posts a short message to everyone or to one course; students see the five newest
+meant for them on Home.
+
+\Needspace{20\baselineskip}
+\sectiontitle{12. Exporting progress and grades}
+
+\ui{Export} on a course's \ui{Students} tab downloads that course's students; \ui{Export} on \ui{Teach > Courses}
+downloads every student. Each offers Excel (\cmd{.xlsx}) or CSV. One row per student, by username:
+
+{\striped
+\begin{tabularx}{\linewidth}{@{}P{5.2cm}L@{}}
+\toprule
+\colhead{Column} & \colhead{What it holds} \\
+\midrule
+Course, or Courses & The course; for every student, all of theirs, separated by \cmd{;}. \\
+Lessons completed, Lessons given & Published lessons only. \\
+Checks answered, correct, given & The knowledge checks in those lessons. \\
+For each assignment: status, score & \cmd{not started}, \cmd{opened}, \cmd{submitted}, \cmd{late}, \cmd{graded},
+  \cmd{graded late}, \cmd{could not be graded}; and the score, with what it is out of in the column's name. \\
+Assignments submitted, given & Counts. \\
+Total score, Total out of & Graded work only, so score over out of is a running grade: work not handed in yet does
+  not count as 0. \\
+\bottomrule
+\end{tabularx}}
+
+The Excel file of every student has an \ui{All students} sheet and one sheet per course. A cell that would start like
+a formula gets a \cmd{'} in front in the CSV, so a spreadsheet never runs it.
+
+\sectiontitle{13. Limits to know}
+
+\begin{itemize}
+  \item An assignment is one notebook, and neither it nor its data files change once a student has opened it.
+        Only a student's newest submission is kept.
+  \item Lessons go to all students or one course, not to chosen students. Markdown has no math formulas yet; code is
+        coloured where it is read, not while you type it.
+  \item Two teachers editing one lesson at once overwrite each other: the last save wins.
+  \item GPU notebooks are turned off for now: an assignment marked ``Needs a GPU'' opens in the standard environment.
+  \item The site is made for iPad and desktop; there is no phone layout.
+\end{itemize}
+
+\end{document}

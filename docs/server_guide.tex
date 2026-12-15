@@ -1,0 +1,374 @@
+% How to run, install, update and back up the platform. Build with ./build.sh (writes "Server guide.pdf" one folder up).
+\newcommand{\doctitle}{Server guide}
+\input{preamble}
+
+\begin{document}
+
+\doctop{CyberAI Learning Platform}{Server guide}
+  {Running, installing, updating and backing up the platform \textperiodcentered{} as of December 15, 2026}
+
+\noindent
+\begin{minipage}[t]{0.235\linewidth}\stat{UTEP servers run today}{\cmd{dev.sh}}\end{minipage}\hfill
+\begin{minipage}[t]{0.235\linewidth}\stat{For a class}{Docker stack}\end{minipage}\hfill
+\begin{minipage}[t]{0.235\linewidth}\stat{Open to the internet}{80, 443}\end{minipage}\hfill
+\begin{minipage}[t]{0.235\linewidth}\stat{Secrets to make}{5}\end{minipage}
+
+\begin{keybox}
+\textbf{In one paragraph.} There are two ways to run the platform. The UTEP servers run \cmd{./dev.sh --lan} today: one
+command starts everything, applies the database migrations and makes new secrets, and the site opens at the server's
+address over plain \cmd{http}, for testers you trust. For a class, the Docker stack in \cmd{deploy/} runs the six
+services behind Caddy with HTTPS, its settings and secrets in \cmd{deploy/.env}. Either way, an update is
+\cmd{git pull}, a restart that rebuilds, and the migrations; and the Postgres database is the one thing to back up.
+\end{keybox}
+
+\sectiontitle{1. Two ways to run it}
+
+{\striped
+\begin{tabularx}{\linewidth}{@{}P{3cm}LL@{}}
+\toprule
+ & \colhead{\cmd{./dev.sh --lan}} & \colhead{Docker stack (\cmd{deploy/docker-compose.yml})} \\
+\midrule
+Meant for & Trying it with people you trust, test accounts only & A class \\
+Address & \cmd{http://<server address>:3000}, the site and the notebooks on one address & Two names under one parent
+          domain, with HTTPS from Caddy \\
+Secrets & New on every start & In \cmd{deploy/.env}, kept \\
+Migrations & Applied at every start & Run by hand after every update \\
+Runs on & Docker for Postgres, the hub and the grader; backend and frontend in a conda environment & Docker only \\
+Stops & Ctrl+C in its terminal: everything, student notebooks included & Stays up, restarting by itself;
+                \cmd{docker compose down} stops it \\
+\bottomrule
+\end{tabularx}}
+
+Database contents and students' files are kept when either one stops: they live in Docker volumes.
+
+\sectiontitle{2. Running it with \texttt{dev.sh}}
+
+Needs Docker, Node and a conda environment with the backend's packages (\cmd{CyberP} on the Mac).
+
+\begin{shell}
+conda activate CyberP
+pip install -r api/requirements.txt
+(cd frontend && npm install)
+./dev.sh                  # this computer only: http://localhost:3000
+./dev.sh --lan            # other devices on the network: open the address it prints
+\end{shell}
+
+The first start builds the notebook image, which takes a while. Then:
+
+{\striped
+\begin{tabularx}{\linewidth}{@{}P{3.4cm}P{3cm}L@{}}
+\toprule
+\colhead{Piece} & \colhead{Port} & \colhead{Notes} \\
+\midrule
+Site (frontend) & 3000 & \cmd{FRONTEND_PORT=3001 ./dev.sh} when 3000 is taken. \\
+Backend & 8003 & Moves to the next free port by itself; \cmd{dev.sh} prints which. \\
+JupyterHub & 8081 & Browsers load the notebooks from here, so it must be reachable too. \\
+Postgres & 5433 & This computer only. \\
+Grader & 8090 & This computer only, also with \cmd{--lan}. \\
+\bottomrule
+\end{tabularx}}
+
+\textbf{With \cmd{--lan}}, use the address it prints on the server too: logging in at \cmd{localhost} is refused in
+this mode. If it picks the wrong address, pass it: \cmd{DEV_HOST=10.0.0.5 ./dev.sh --lan}. Then make the first admin,
+in a second terminal, while \cmd{dev.sh} runs:
+
+\begin{shell}
+cd api
+python -m app.manage create-user admin --role teacher --admin    # asks for the password twice
+\end{shell}
+
+\textbf{When the firewall lets only SSH through} (the site at port 3000 times out from other computers), run the
+tunnel from your own computer instead. It starts \cmd{./dev.sh --lan} on the server over SSH and forwards 3000 and
+8081, so people on your network open \cmd{http://<your computer's address>:3000}. Stop any \cmd{./dev.sh} already
+running on the server first; your computer has to stay on and connected while people use the site.
+
+\begin{shell}
+# the server as named in ~/.ssh/config, or user@host
+./dev-tunnel.sh iqsec.cs.utep.edu
+# another project folder or conda environment on the server (these are the defaults)
+REMOTE_DIR=CyberAI-LearningPlatform CONDA_ENV=llm ./dev-tunnel.sh <server>
+\end{shell}
+
+Each server has its own firewall, project folder and conda environment, and firewalls change: test from your own
+computer before choosing. As of December 14, 2026:
+
+{\striped
+\begin{tabularx}{\linewidth}{@{}P{5.2cm}L@{}}
+\toprule
+\colhead{Server} & \colhead{What answered from outside} \\
+\midrule
+\cmd{trucyber8.cs.utep.edu} & The site (3000) and the backend (8003); the hub's 8081 timed out while \cmd{ufw} was
+  active. The project is \cmd{~/CyberAI-LearningPlatform}, conda environment \cmd{cyberp312}. \\
+\cmd{iqsec.cs.utep.edu}, \cmd{jakar.utep.edu}, \cmd{punakha.utep.edu} & Only SSH: use \cmd{./dev-tunnel.sh}. \\
+\bottomrule
+\end{tabularx}}
+
+\begin{warnbox}
+\textbf{\cmd{dev.sh --lan} is not for a class.} It is plain \cmd{http}, so passwords cross the network unencrypted:
+use test accounts. The site and the notebooks share one address, so a notebook server receives the visitor's platform
+login, and someone with a notebook could use it to act as a teacher who opens their notebook server. The Docker stack
+gives them separate names and HTTPS, which prevents both.
+\end{warnbox}
+
+{\striped
+\begin{tabularx}{\linewidth}{@{}P{4cm}P{3.4cm}L@{}}
+\toprule
+\colhead{Setting} & \colhead{Default} & \colhead{What it does} \\
+\midrule
+\cmd{FRONTEND_PORT} & \cmd{3000} & The site's port. \\
+\cmd{BACKEND_PORT} & \cmd{8003} & Where the backend starts looking for a free port. \\
+\cmd{DEV_HOST} & \cmd{localhost} & The site's address; with \cmd{--lan}, the network address it finds. \\
+\cmd{LISTEN_ADDRESS} & \cmd{127.0.0.1} & Where the site and hub listen; \cmd{--lan} makes it \cmd{0.0.0.0}. \\
+\cmd{GPU_NOTEBOOKS} & \cmd{off} & \cmd{on} tries GPU notebooks. \\
+\cmd{REMOTE_DIR}, \cmd{CONDA_ENV} & see above & For \cmd{dev-tunnel.sh}: the project on the server, and its environment. \\
+\bottomrule
+\end{tabularx}}
+
+\sectiontitle{3. The Docker stack}
+
+Six containers on one server, started from \cmd{deploy/} with \cmd{docker compose}. Only Caddy publishes ports.
+The networks keep students' code away from the database:
+
+{\striped
+\begin{tabularx}{\linewidth}{@{}P{2.6cm}P{4.2cm}L@{}}
+\toprule
+\colhead{Service} & \colhead{Networks} & \colhead{Notes} \\
+\midrule
+\cmd{caddy} & \cmd{web} & Ports 80 and 443; gets the certificates for \cmd{APP_DOMAIN} and \cmd{HUB_DOMAIN}. \\
+\cmd{frontend} & \cmd{web} & \cmd{HUB_ORIGIN} is built into it: rebuild after changing that. \\
+\cmd{backend} & \cmd{web}, \cmd{data}, \cmd{grading} & The only service on \cmd{data}. One uvicorn worker. \\
+\cmd{db} & \cmd{data} (internal) & Postgres 16; its files in the \cmd{pg-data} volume. \\
+\cmd{jupyterhub} & \cmd{web}, \cmd{jupyter-users} & Docker socket. Students' notebook containers join
+  \cmd{jupyter-users}. \\
+\cmd{grader} & \cmd{grading} (internal) & Docker socket; no database, no published port. \\
+\bottomrule
+\end{tabularx}}
+
+It needs Ubuntu (the setup script is for 24.04), Docker with the compose plugin, two DNS names under one parent domain
+(for example \cmd{app.} and \cmd{hub.} under \cmd{utep.edu}) pointing at the server, and ports 80 and 443 reachable.
+
+\sectiontitle{4. First install}
+
+\begin{enumerate}
+  \item \textbf{Prepare the server.} Clone the project, then \cmd{deploy/scripts/host-setup.sh} installs the NVIDIA driver (reboot, then run it
+        again), Docker and the NVIDIA Container Toolkit, opens only SSH, 80 and 443 in \cmd{ufw}, and keeps students'
+        containers away from the school network and cloud metadata. It assumes a GPU: on a server without one, install
+        Docker and the firewall rules by hand.
+\begin{shell}
+git clone <the repository> && cd CyberAI-LearningPlatform
+bash deploy/scripts/host-setup.sh
+\end{shell}
+  \item \textbf{Make \cmd{deploy/.env}.} \cmd{make-env.sh} copies \cmd{.env.example} and generates every secret that is
+        still empty or \cmd{change-me}, keeping those already set. Then write the four addresses into it.
+\begin{shell}
+cd deploy
+bash scripts/make-env.sh          # safe to run again
+nano .env                         # APP_DOMAIN, HUB_DOMAIN, APP_ORIGIN, HUB_ORIGIN
+\end{shell}
+  \item \textbf{Build the notebook images}, which \cmd{docker compose} does not build. Grading jobs run in them too.
+\begin{shell}
+(cd images && docker build --network=host -f cpu/Dockerfile -t cyberai/notebook-cpu . \
+           && docker build --network=host -f gpu/Dockerfile -t cyberai/notebook-gpu .)
+\end{shell}
+  \item \textbf{Start the stack, create the tables, make the first admin.}
+\begin{shell}
+docker compose up -d --build
+docker compose exec backend alembic -c ../sql/alembic.ini upgrade head
+docker compose exec backend python -m app.manage create-user admin --role teacher --admin
+\end{shell}
+  \item \textbf{Log in} at \cmd{APP_ORIGIN} as that admin and add everyone else under \ui{Admin > Accounts}. The
+        server's database starts empty: accounts made on a laptop are not copied. Give the admin a long password of
+        its own.
+\end{enumerate}
+
+\cmd{--network=host} on the builds makes them use the server's own DNS: without it, a firewall that blocks outside DNS
+servers stops them with ``Failed to resolve 'pypi.org'''.
+
+\Needspace{30\baselineskip}
+\sectiontitle{5. Settings in \texttt{deploy/.env}}
+
+{\striped
+\begin{tabularx}{\linewidth}{@{}P{5.4cm}P{3.7cm}L@{}}
+\toprule
+\colhead{Setting} & \colhead{Default} & \colhead{What it is} \\
+\midrule
+\cmd{APP_DOMAIN}, \cmd{HUB_DOMAIN} & -- & The site's and the notebooks' names, under one parent domain. \\
+\cmd{APP_ORIGIN} & -- & Exactly the address people type, \cmd{https://} and no path. \\
+\cmd{HUB_ORIGIN} & -- & The notebooks' address; rebuild the frontend after changing it. \\
+\cmd{OAUTH_CLIENT_SECRET} & secret & The hub's login through the platform. \\
+\cmd{PLATFORM_HUB_API_TOKEN} & secret & The backend's key to the hub's API. \\
+\cmd{JUPYTERHUB_CRYPT_KEY} & secret & Encrypts the hub's login data. Never change it on a running server. \\
+\cmd{POSTGRES_PASSWORD} & secret & The database. Never change it on a running server. \\
+\cmd{GRADER_TOKEN} & secret & The backend's key to the grader. \\
+\cmd{GPU_NOTEBOOKS} & \cmd{off} & \cmd{on} turns GPU notebooks back on for everyone. \\
+\cmd{GPU_IDS}, \cmd{MAX_SESSIONS_PER_GPU} & \cmd{0}, \cmd{4} & Which GPUs, and servers sharing one. \\
+\cmd{CPU_IMAGE}, \cmd{GPU_IMAGE} & \cmd{cyberai/notebook-cpu}, \cmd{-gpu}, tag \cmd{latest} & The notebook images. \\
+\cmd{CPU_PROFILE_CPUS}, \cmd{CPU_PROFILE_MEM} & \cmd{1}, \cmd{2G} & Most one CPU notebook server may use. \\
+\cmd{GPU_PROFILE_CPUS}, \cmd{GPU_PROFILE_MEM} & \cmd{4}, \cmd{12G} & Most one GPU notebook server may use. \\
+\cmd{GRADER_MEMORY}, \cmd{GRADER_TIMEOUT} & \cmd{2g}, \cmd{300} & One grading job's memory, and its seconds. \\
+\cmd{GRADER_PARALLEL} & \cmd{2} & Grading jobs at once; the others wait. \\
+\bottomrule
+\end{tabularx}}
+
+The backend refuses to start with a secret shorter than 32 characters, containing \cmd{dev-}, or still
+\cmd{change-me}; \cmd{docker compose} stops and names any secret that is missing. Never commit \cmd{deploy/.env}.
+After changing it, \cmd{docker compose up -d} restarts what uses the changed values.
+
+\sectiontitle{6. Addresses, logins and proxies}
+
+\begin{itemize}
+  \item \textbf{\cmd{APP_ORIGIN} must be exactly what people type}, or every login is refused: the backend accepts
+        changes only from pages at that address.
+  \item \textbf{One parent domain for both names.} Logging out of the platform also ends the browser's JupyterHub
+        session (so the next person on a shared computer cannot reach the previous person's notebooks), and
+        \ui{Admin > JupyterHub} shows the hub's panel in a frame. Both need the hub's cookie sent from a platform page.
+  \item \textbf{Password guessing}: 5 wrong passwords for a username from one address, then 15 minutes of refusals.
+        The counters live in the backend's memory: keep one uvicorn worker; a restart clears them.
+  \item \textbf{Behind a university proxy}, every visitor arrives from the proxy's address and shares one lockout
+        counter: add \cmd{trusted_proxies} with exactly that proxy's address to the \cmd{Caddyfile}, nothing wider.
+        The proxy must also let large requests through (61 MB for a notebook with data files, 101 MB for a lessons
+        import to \cmd{/api/teach/lesson-imports}) and wait several minutes for an import to answer.
+  \item \textbf{Only platform admins are JupyterHub admins}, decided when their hub session starts: after
+        \cmd{set-admin}, they log out and in again.
+\end{itemize}
+
+\sectiontitle{7. Updating}
+
+\begin{tcbraster}[raster columns=3, raster equal height, raster column skip=8pt]
+\daystat{1}{Pull}{\cmd{git pull} in the project}
+\daystat{2}{Rebuild}{\cmd{docker compose up -d --build}, from \cmd{deploy/}}
+\daystat{3}{Migrate}{every time, even when nothing seems new}
+\end{tcbraster}
+
+\begin{shell}
+git pull
+docker compose up -d --build                                             # rebuilds what changed
+docker compose exec backend alembic -c ../sql/alembic.ini upgrade head   # every time
+\end{shell}
+
+Until the migrations run, pages that need a new table answer with an error. When \cmd{deploy/images/} changes,
+rebuild the notebook images too (section 4, step 3); running notebook servers keep the old image until they restart.
+\textbf{With \cmd{dev.sh}} it installs no packages itself, so update them before starting it again; it applies the
+migrations and rebuilds the grader by itself.
+
+\begin{shell}
+git pull                                          # then Ctrl+C in the terminal running dev.sh
+pip install -r api/requirements.txt               # with the conda environment active
+(cd frontend && npm install)
+./dev.sh --lan
+\end{shell}
+
+\sectiontitle{8. The grading service}
+
+Every job runs in a new container of the notebook image with no network, \cmd{GRADER_MEMORY} of memory, one CPU, at
+most 256 processes and \cmd{GRADER_TIMEOUT} seconds, and is removed afterwards. If the grader is down, uploading an
+autograded notebook is refused with a message and submissions are marked ``could not be graded''; once it is back,
+teachers press \ui{Run the autograder again}. The backend waits at most an hour for a job, queue included: with a long
+timeout and few parallel jobs, a whole class submitting at once can pass that.
+
+\sectiontitle{9. CPU and memory}
+
+The \cmd{*_PROFILE_*} and \cmd{GRADER_*} limits are caps, not reservations: a server takes only what its kernels use.
+If many people use their full amount at once, the machine runs out of memory, so leave room for the hub, the backend,
+Postgres and the grading jobs. All of a person's notebooks open in one server, and each keeps its kernel running until
+it is shut down or the server stops (after 30 idle minutes, or 4 hours). Apply a change with
+\cmd{docker compose up -d jupyterhub grader}; running servers keep their old limits until they restart.
+
+\sectiontitle{10. GPU notebooks: turned off}
+
+\cmd{GPU_NOTEBOOKS=off} (the default) for everyone: assignments that need a GPU open in the standard environment and
+the hub starts no GPU server, even when asked directly. To turn them on: \cmd{GPU_NOTEBOOKS=on} in \cmd{deploy/.env}
+(or \cmd{GPU_NOTEBOOKS=on ./dev.sh}), then \cmd{docker compose up -d --build}. Who may use GPUs and which assignments
+need one are kept meanwhile.
+
+\sectiontitle{11. Accounts from the command line}
+
+Most account work is done in the site (\ui{Admin > Accounts}). The command line does all of it, for any account, and is
+the way back in when no admin can log in. On the Docker stack, run it from \cmd{deploy/}:
+
+{\striped
+\begin{tabularx}{\linewidth}{@{}>{\ttfamily\small}P{9.6cm}L@{}}
+\toprule
+\normalfont\colhead{After \cmd{docker compose exec backend python -m app.manage}} & \colhead{What it does} \\
+\midrule
+create-user admin -{}-role teacher -{}-admin & The first admin; asks for the password. \\
+create-user msmith -{}-role teacher -{}-name "Mary Smith" & A teacher, as in the site. \\
+create-user -{}-random & A student with a made-up username, which it prints. \\
+set-admin maria \textnormal{(or} -{}-remove\textnormal{)} & Gives or takes admin rights. \\
+set-password maria & A password you choose; logs the account out everywhere. \\
+list-users & Every account. \\
+\bottomrule
+\end{tabularx}}
+
+With \cmd{dev.sh}, the same commands run as \cmd{python -m app.manage ...} from \cmd{api/}. From a script, pass the
+password on standard input and add \cmd{-T}:
+
+\begin{shell}
+printf '%s\n' "$PASSWORD" \
+  | docker compose exec -T backend python -m app.manage create-user maria
+\end{shell}
+
+Who reset another admin's password or changed admin rights is in the backend's log
+(\cmd{docker compose logs backend | grep "Admin "}), only as long as that container lives.
+
+\sectiontitle{12. Backups}
+
+Every lesson, notebook, data file, submission and grade is in Postgres: back up the database. Students' working files
+are in the \cmd{jupyterhub-user-*} volumes, one per person. These are the standard \cmd{pg_dump} commands, not scripts
+of this project:
+
+\begin{shell}
+# Docker stack, from deploy/
+docker compose exec -T db pg_dump -U platform platform > platform-$(date +%F).sql
+# dev.sh, from the project folder, while it runs
+docker compose -f deploy/docker-compose.dev.yml exec -T db \
+  pg_dump -U platform platform > platform-$(date +%F).sql
+\end{shell}
+
+Each notebook home is a volume named after its hub user, with the dash written as \cmd{-2d}. Student \cmd{s-33}'s
+home is the volume \cmd{jupyterhub-user-s-2d33}, and teacher \cmd{t-1}'s is \cmd{jupyterhub-user-t-2d1}.
+\ui{Admin > Accounts} shows each account's hub user.
+
+\sectiontitle{13. Checks before an update goes out}
+
+\cmd{./check.sh}, with the \cmd{CyberP} environment active and Docker running, runs ruff, the backend's tests, and the
+frontend's type check and ESLint. The tests make throwaway databases on a Postgres of their own (port 5434) and refuse
+to run against the platform's, on a laptop or on the server.
+
+\sectiontitle{14. When something goes wrong}
+
+{\striped
+\begin{tabularx}{\linewidth}{@{}P{5.4cm}L@{}}
+\toprule
+\colhead{What you see} & \colhead{Why, and what to do} \\
+\midrule
+Every login is refused & \cmd{APP_ORIGIN} is not exactly the typed address; with \cmd{--lan}, someone used
+  \cmd{localhost} or another address than the one \cmd{dev.sh} printed. \\
+Every page shows \cmd{ECONNREFUSED} for \cmd{/api} & The backend did not start: \cmd{dev.sh} was run outside the
+  conda environment (\cmd{(base)} has no uvicorn or alembic). \\
+Nobody can log in locally & Docker is not running: the accounts are in Postgres. \\
+The site loads, notebooks do not & The hub's port 8081 is not reachable from the visitor's computer: check the
+  firewall, or use \cmd{dev-tunnel.sh}. \\
+Port 3000 is taken & \cmd{FRONTEND_PORT=3001 ./dev.sh}. \\
+Builds stop at ``Failed to resolve 'pypi.org''' & Build with \cmd{--network=host} (section 4). \\
+A page answers with an error after an update & The migrations were not run (section 7). \\
+``could not be graded'' & The grader was down or a job passed an hour; \ui{Run the autograder again}. \\
+``The notebook service returned an error'' & One known cause: after an update, the hub and the backend were not both
+  rebuilt. \cmd{docker compose up -d --build} rebuilds both. \\
+\bottomrule
+\end{tabularx}}
+
+\sectiontitle{15. Limits}
+
+\begin{itemize}
+  \item \textbf{\cmd{deploy/scripts/reset-student.sh} does not find the home volume}: it looks for
+        \cmd{jupyterhub-user-s-33}, while the hub names it \cmd{jupyterhub-user-s-2d33} (section 12). It stops the
+        servers and prints ``Reset done'' without archiving or removing anything. Until it is fixed, archive and
+        remove a home by hand.
+  \item \textbf{The lockout counters and the admin log} live in the backend container: a restart clears the first and
+        a rebuild loses the second.
+  \item \textbf{The UTEP servers run \cmd{dev.sh --lan}}: plain \cmd{http}, shared address, test accounts only, until
+        the Docker stack is set up with real names and HTTPS.
+\end{itemize}
+
+\end{document}

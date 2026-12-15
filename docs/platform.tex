@@ -1,0 +1,268 @@
+% What the platform is, its pieces and where its data lives. Build with ./build.sh (writes "How the platform works.pdf" one folder up).
+\newcommand{\doctitle}{How the platform works}
+\input{preamble}
+
+\begin{document}
+
+\doctop{CyberAI Learning Platform}{How the platform works}
+  {Lessons, Jupyter notebooks and autograding for a class \textperiodcentered{} as of December 15, 2026}
+
+\noindent
+\begin{minipage}[t]{0.235\linewidth}\stat{Services}{6}\end{minipage}\hfill
+\begin{minipage}[t]{0.235\linewidth}\stat{Course work kept in}{Postgres}\end{minipage}\hfill
+\begin{minipage}[t]{0.235\linewidth}\stat{One grading job}{2 GB, 5 min}\end{minipage}\hfill
+\begin{minipage}[t]{0.235\linewidth}\stat{Made for}{iPad, desktop}\end{minipage}
+
+\begin{keybox}
+\textbf{In one paragraph.} Students log in to one site, read lessons written in it, answer knowledge checks, and open
+notebook assignments in a JupyterLab of their own without leaving the page. When they press \ui{Submit}, the backend
+takes the saved notebook; an autograded one is run by Otter-Grader in a throwaway container with no network, and the
+score is back within seconds to minutes. Teachers write lessons, upload notebooks and grade in the same site; admins
+manage accounts. Everything a class makes (lessons, notebooks, submissions, grades) is kept in one Postgres database;
+only students' working files live in their notebook homes.
+\end{keybox}
+
+\sectiontitle{1. Who uses it}
+
+There is no public sign-up: an admin makes every account, and the server generates its password and shows it once.
+The navy bar at the top shows up to three areas, by account, and a menu under the person's name with
+\ui{My account} (password, theme) and \ui{Log out}.
+
+{\striped
+\begin{tabularx}{\linewidth}{@{}P{2.2cm}P{4.3cm}L@{}}
+\toprule
+\colhead{Account} & \colhead{Areas in the bar} & \colhead{What they do} \\
+\midrule
+Student & Home & Read lessons, answer checks, open and submit notebooks, see scores and announcements.
+                 A student has a username only, never a real name (a made-up one like \cmd{swiftfalcon482}). \\
+Teacher & Home \textperiodcentered{} Teach & Write lessons, upload notebook assignments, run courses, grade, post announcements,
+                 export progress and grades. Every teacher manages every course for now. \\
+Admin   & Home \textperiodcentered{} Teach \textperiodcentered{} Admin & A teacher who also manages accounts and sees
+                 JupyterHub's own admin panel. Only teachers can be made admins. \\
+\bottomrule
+\end{tabularx}}
+
+Who is a teacher or an admin is decided on the server, from the database, on every request. The browser keeps only a
+session cookie that page scripts cannot read; a student who calls the API directly gets \cmd{403} and no data. Hiding
+a link is only tidiness.
+
+\sectiontitle{2. The pieces}
+
+Six services, each in its own Docker container on the server (\cmd{deploy/docker-compose.yml}). Caddy is the only one
+reachable from outside, on ports 80 and 443, and answers for two names under one parent domain: the site and the
+notebooks.
+
+\begin{center}
+\begin{tikzpicture}[
+  font=\footnotesize, >={Stealth[length=5pt]},
+  box/.style={draw=rule, fill=white, rounded corners=2pt, align=center, text width=2.55cm, inner sep=4pt, minimum height=1.15cm},
+  hot/.style={box, draw=spark, dashed, fill=sparksoft},
+  edge/.style={->, draw=muted, thick},
+  lbl/.style={font=\scriptsize, color=muted, inner sep=1.5pt},
+]
+\node[box, fill=accentsoft] (caddy) at (0,0) {\textbf{Caddy}\\{\scriptsize\color{muted}HTTPS, two names}};
+\node[box] (frontend) at (4,1.75) {\textbf{Frontend}\\{\scriptsize\color{muted}Next.js pages}};
+\node[box] (backend) at (4,0) {\textbf{Backend}\\{\scriptsize\color{muted}FastAPI: the rules}};
+\node[box] (hub) at (4,-1.95) {\textbf{JupyterHub}\\{\scriptsize\color{muted}starts notebooks}};
+\node[box] (db) at (8,1.75) {\textbf{Postgres}\\{\scriptsize\color{muted}all course work}};
+\node[box] (grader) at (8,0) {\textbf{Grader}\\{\scriptsize\color{muted}Otter-Grader}};
+\node[hot] (nb) at (8,-1.95) {\textbf{Notebooks}\\{\scriptsize\color{muted}one per person, each with a home folder}};
+\node[hot] (jobs) at (12,0) {\textbf{Grading jobs}\\{\scriptsize\color{muted}one per submission, no network}};
+
+\draw[edge] ([xshift=-1.4cm]caddy.west) -- node[lbl, above] {browsers} (caddy.west);
+\draw[edge] (caddy.east) -- ++(0.3,0) |- node[lbl, above, pos=0.78] {site} (frontend.west);
+\draw[edge] (caddy.east) -- node[lbl, above, pos=0.7] {\cmd{/api}} (backend.west);
+\draw[edge] (caddy.east) -- ++(0.3,0) |- node[lbl, above, pos=0.78] {hub} (hub.west);
+\draw[edge] (backend.east) -- ++(0.45,0) |- (db.west);
+\draw[edge] (backend) -- (grader);
+\draw[edge] (backend) -- node[lbl, right] {hub API} (hub);
+\draw[edge] (hub) -- node[lbl, above] {starts} (nb);
+\draw[edge] (grader) -- node[lbl, above] {starts} (jobs);
+\end{tikzpicture}\\[2pt]
+\note{Orange, dashed: where students' code runs. Neither can reach Postgres: it sits on a network only the backend is on.}
+\end{center}
+
+{\striped
+\begin{tabularx}{\linewidth}{@{}P{2.3cm}L P{4.4cm}@{}}
+\toprule
+\colhead{Service} & \colhead{What it does} & \colhead{Reaches} \\
+\midrule
+Caddy      & Gets and renews the HTTPS certificates; sends \cmd{/api} and \cmd{/oauth} to the backend, the rest of the
+             site to the frontend, the notebooks' name to the hub. & frontend, backend, hub \\
+Frontend   & The pages (Next.js and TypeScript). It holds no data of its own: every page asks the backend. & -- \\
+Backend    & Accounts, lessons, assignments, submissions, grades (FastAPI). The only service with the database. It
+             logs people in to JupyterHub too (it is the hub's OAuth provider). & Postgres, hub's API, grader \\
+Postgres   & Postgres 16. Everything the class makes, pictures and notebooks included. & -- \\
+JupyterHub & Starts a JupyterLab container per person (DockerSpawner), stops it after 30 idle minutes or 4 hours,
+             and shows it inside the site's notebook page. & students' notebooks \\
+Grader     & Runs Otter-Grader on submissions, each in a new locked-down container. No database, no published port. &
+             grading jobs \\
+\bottomrule
+\end{tabularx}}
+
+The hub and the grader hold the Docker socket, which is root on the server; the backend never has it. Students'
+notebooks run in the image built from \cmd{deploy/images/cpu} (a GPU image exists, but GPU notebooks are turned off for
+now), and grading jobs run in that same image, so a notebook is graded with the packages it was written with.
+
+\sectiontitle{3. A student's week}
+
+\begin{tcbraster}[raster columns=4, raster equal height, raster column skip=8pt]
+\daystat{Home}{Up next}{picks what to do now: late work first, then what is due within a week}
+\daystat{Lesson}{Read}{text, code, pictures, videos, and knowledge checks with three tries}
+\daystat{Notebook}{Work}{their own copy in JupyterLab, inside the page; saved every 30 seconds}
+\daystat{Submit}{Score}{autograded in seconds to minutes, or graded by the teacher}
+\end{tcbraster}
+
+Home lists every lesson and assignment, course by course, each with its status. A lesson is Not started, In progress
+or Completed; an assignment is Not started, Opened, Overdue, Submitted, Grading, or its score. Announcements, a
+calendar and what is due sit beside them.
+
+The first time a student opens an assignment, the backend copies the notebook and its data files into that student's
+home, at \cmd{assignments/<folder>/}. That copy is theirs and is never overwritten. \ui{Submit} takes the notebook as it
+is saved at that moment; submitting again replaces the earlier submission and its grade, and a submission after the
+due date is accepted and marked late.
+
+\sectiontitle{4. Lessons}
+
+A lesson is written in the site as a list of \textbf{blocks}, stored as JSON in Postgres with its pictures: text
+(Markdown, as in notebook cells), code, a callout, a picture, a YouTube video, a link to a notebook assignment, and two
+kinds of knowledge check, multiple choice (optionally with a picture) and short answer. It is not a word processor:
+text is Markdown.
+
+Each lesson has a \textbf{working copy}, saved as the teacher types, and a \textbf{published copy}, the one students
+read. Students never see half-typed edits: \ui{Publish changes} hands over the new version. How to write and publish
+lessons is in the \emph{Teacher guide}.
+
+\begin{keybox}
+\textbf{Knowledge checks are checked on the server.} What a student's browser receives never contains the right
+option, the accepted answers or the explanation. Each check allows three tries; a right answer, or the third wrong one,
+closes it and shows the explanation. Checks are practice only and never reach the gradebook.
+\end{keybox}
+
+\sectiontitle{5. Notebook assignments}
+
+An assignment is one Jupyter notebook (\cmd{.ipynb}, at most 10 MB) with up to 20 data files beside it (50 MB in all).
+The notebook itself decides how it is graded:
+
+{\striped
+\begin{tabularx}{\linewidth}{@{}P{3cm}L L@{}}
+\toprule
+\colhead{Kind} & \colhead{What the teacher uploads} & \colhead{What happens on Submit} \\
+\midrule
+\textbf{Autograded} & A notebook in Otter-Grader's \emph{Otter Assign} format: questions with solutions and tests,
+                      some hidden. On upload Otter makes the students' version (no solutions, public tests only) and
+                      refuses the notebook if the teacher's own solutions fail the tests. &
+                      The grader runs it and stores a score per question. Students see each question's score and
+                      whether its public tests passed, never the hidden tests. \\
+\textbf{Graded by hand} & Any other notebook. & The submission waits in the gradebook for the teacher's score and
+                      comment. \\
+\bottomrule
+\end{tabularx}}
+
+An assignment starts as a \tagbox{Draft} given to nobody. The teacher chooses who gets it (a course, every student, or
+chosen students) and presses \ui{Publish}. A student only ever sees, and can only open, published assignments given to
+them: the server checks it on every request, so guessing another assignment's address gives ``No such assignment.''
+
+\sectiontitle{6. How a submission is graded}
+
+\begin{enumerate}
+  \item The student presses \ui{Submit}. The backend asks the hub for a token that opens only that student's notebook
+        server, for two minutes, reads the saved notebook through it, deletes the token and stores the notebook in
+        Postgres.
+  \item For an autograded assignment, the backend sends the notebook to the grader with \cmd{GRADER_TOKEN}.
+  \item The grader starts a new container of the notebook image with \textbf{no network, 2 GB of memory, one CPU, at
+        most 256 processes and five minutes}, runs Otter there, and removes the container.
+  \item The backend stores the scores. It counts only the questions in the teacher's tests, none for more than its
+        points, and tells the teacher in the gradebook when Otter's results claimed otherwise.
+\end{enumerate}
+
+Two jobs run at once by default and the others wait their turn. If the grader is down, submissions are marked
+``could not be graded'' and the teacher runs them again from the gradebook; submissions that were waiting when the
+backend restarts are picked up again by themselves.
+
+\sectiontitle{7. Where the data lives}
+
+{\striped
+\begin{tabularx}{\linewidth}{@{}P{4.3cm}L P{3.2cm}@{}}
+\toprule
+\colhead{Where} & \colhead{What} & \colhead{Kept by} \\
+\midrule
+Postgres (\cmd{pg-data} volume) & Accounts (passwords only as Argon2 hashes), courses, lessons and their pictures,
+  students' answers and progress, notebooks and data files, submissions, grades, announcements, themes. &
+  a database backup \\
+Each person's home (\cmd{jupyterhub-user-*} volumes) & Students' working copies of notebooks and data files, and
+  whatever else they save in JupyterLab. Teachers' editing copies, under \cmd{editing/}. & the Docker volumes \\
+\cmd{hub-data}, \cmd{caddy-data} & JupyterHub's own records; Caddy's certificates. & the Docker volumes \\
+\bottomrule
+\end{tabularx}}
+
+There is no assignments folder on the server: backing up the database backs up every lesson, notebook, submission
+and grade. Deleting an assignment removes it, with its submissions and grades, from the platform, but not from the
+homes of students who already opened it. Removing an account deletes its submissions and grades; its home stays.
+
+\Needspace{24\baselineskip}
+\sectiontitle{8. What keeps it safe}
+
+{\striped
+\begin{tabularx}{\linewidth}{@{}P{5cm}L@{}}
+\toprule
+\colhead{Risk} & \colhead{What stops it} \\
+\midrule
+Guessing passwords & 5 wrong passwords for one username from one address, then 15 minutes of refusals. The same
+  limit covers a password typed again to give admin rights or reset another admin's password. \\
+Another website acting for a logged-in person & Every change (login, uploads, grading, starting notebooks) must come
+  from a page at the site's exact address (\cmd{APP_ORIGIN}); anything else gets \cmd{403}. \\
+A student reaching teacher or admin data & Roles are read from the database on every request; tests attack the API
+  as a student (\cmd{test/api/test_security.py} and others). \\
+Student code reaching the platform & Notebooks and grading jobs run in their own containers; neither can reach
+  Postgres, and grading jobs have no network. The hub's API key never goes to a notebook server. \\
+A shared computer & Logging in or out also ends the browser's JupyterHub session, so the next person does not get
+  the previous person's notebooks. \\
+Uploads & Checked on the server: a notebook must be a real notebook, a picture is accepted by its content (PNG, JPEG,
+  GIF, WebP; never SVG), a lessons \cmd{.zip} is read file by file with limits and never unpacked. Requests are
+  limited to 1 MB except the uploads that need more, which are read only after the account is checked. \\
+Lesson text & Markdown is shown without running any HTML in it; pictures from other sites are not loaded; videos come
+  only from YouTube's cookie-less player. \\
+\bottomrule
+\end{tabularx}}
+
+\sectiontitle{9. Limits}
+
+\begin{itemize}
+  \item \textbf{Hidden tests are not secret from the student's own code.} Otter runs the student's code and the tests
+        in one process, so that code could read the hidden tests and sway its own score within the assignment's
+        questions. When a score looks wrong, open the stored notebook from the gradebook and read it.
+  \item \textbf{One notebook per assignment}, and neither it nor its data files can change once a student has opened
+        it. Only a student's newest submission is kept.
+  \item \textbf{Every teacher manages every course}, lesson and assignment. Two teachers editing one lesson at once
+        overwrite each other.
+  \item \textbf{Lessons go to all students or one course}, not to chosen students. Markdown has no math formulas yet.
+  \item \textbf{GPU notebooks are turned off} for the whole platform (\cmd{GPU_NOTEBOOKS=off}). Assignments marked
+        ``Needs a GPU'' open in the standard environment; nothing about them is lost.
+  \item \textbf{No phone layout.} The site is made for iPad and desktop, 768 pixels wide and up.
+\end{itemize}
+
+\sectiontitle{10. Where the code is}
+
+{\striped
+\begin{tabularx}{\linewidth}{@{}>{\ttfamily\small}P{4.6cm}L@{}}
+\toprule
+\normalfont\colhead{Folder} & \colhead{What is in it} \\
+\midrule
+api/app/ & The backend: accounts (\cmd{auth.py}, \cmd{admin.py}), lessons, assignments, submissions, grading, exports,
+           the command-line tool (\cmd{manage.py}), the hub's OAuth provider (\cmd{jupyter/}). \\
+frontend/ & The pages: Home, a lesson, a notebook, Teach, Admin, My account. Styling in \cmd{app/globals.css}. \\
+grader/ & The grading service. \\
+sql/ & Alembic migrations of the database. \\
+deploy/ & The server stack: \cmd{docker-compose.yml}, \cmd{Caddyfile}, the hub's settings, the notebook images, scripts. \\
+test/ & The backend's tests; they run on a Postgres of their own, never the platform's. \\
+assignments/ & Example notebooks, one of them autograded (\cmd{otter-example/functions.ipynb}). \\
+dev.sh & Starts the whole platform on one computer. \\
+docs/ & These documents (\cmd{./build.sh}). \\
+\bottomrule
+\end{tabularx}}
+
+The two other documents: the \textbf{Teacher guide} (writing lessons, assignments, grading, exports) and the
+\textbf{Server guide} (running, installing and updating the platform). The project's \cmd{README.md} has every detail.
+
+\end{document}
