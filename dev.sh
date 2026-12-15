@@ -40,8 +40,8 @@ if [ "${1:-}" = "--lan" ]; then
   LISTEN_ADDRESS="${LISTEN_ADDRESS:-0.0.0.0}"
 fi
 export DEV_HOST="${DEV_HOST:-localhost}"                                   # frontend (next.config.ts)
-# Where the frontend and the hub listen: this computer only, unless --lan.
-export LISTEN_ADDRESS="${LISTEN_ADDRESS:-127.0.0.1}"                       # frontend, hub (docker-compose.dev.yml)
+# Where the frontend listens: this computer only, unless --lan (then the hub too, through a relay below).
+export LISTEN_ADDRESS="${LISTEN_ADDRESS:-127.0.0.1}"                       # frontend
 
 # New secrets on every start, never the ones written in this repository: the backend listens on every
 # address of this computer (on Linux the hub container can only reach it that way), and whoever can use
@@ -84,6 +84,7 @@ cleanup() {
   echo "==> Shutting down..."
   [ -n "${BACKEND_PID:-}" ] && kill "$BACKEND_PID" 2>/dev/null || true
   [ -n "${FRONTEND_PID:-}" ] && kill "$FRONTEND_PID" 2>/dev/null || true
+  [ -n "${HUB_RELAY_PID:-}" ] && kill "$HUB_RELAY_PID" 2>/dev/null || true
   if [ -n "${DOCKER_RUNNING:-}" ]; then
     echo "   Stopping JupyterHub, all notebook containers and Postgres (data and student files are kept)..."
     compose_dev down || true
@@ -103,6 +104,14 @@ if docker info >/dev/null 2>&1; then
   fi
   if ! "$ROOT_DIR/dev-hub.sh"; then
     echo "   JupyterHub failed to start - continuing without it."
+  fi
+  # The hub's container listens on this computer only. With --lan a plain program passes port 8081 at the
+  # network address on to it: some servers (trucyber8) drop what Docker forwards into containers, but let
+  # other computers reach programs running on the server itself, like the site.
+  if [ "$LISTEN_ADDRESS" != 127.0.0.1 ] && [ "$DEV_HOST" != localhost ]; then
+    python3 "$ROOT_DIR/deploy/scripts/tcp_relay.py" "$DEV_HOST" 8081 127.0.0.1 8081 &
+    HUB_RELAY_PID=$!
+    echo "   JupyterHub -> $HUB_ORIGIN"
   fi
   if compose_dev up -d --build grader; then
     echo "   Grader   -> localhost:8090  (autograding with Otter)"

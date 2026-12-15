@@ -103,9 +103,12 @@ This is for trying the site with people you trust, not for a class:
 
 Without `--lan`, the site and the hub listen on this computer only (127.0.0.1). The backend listens on
 every address, because on Linux the hub container can reach it only that way; it only answers with
-what a logged-in browser would get. Through `dev-tunnel.sh`, the site and the hub listen only on the
-server's own localhost, where the tunnel reaches them, so the hub's port does not get through the
-server's firewall (Docker's published ports otherwise do).
+what a logged-in browser would get. The hub's container is always published on 127.0.0.1 only; with
+`--lan`, a small relay (`deploy/scripts/tcp_relay.py`) takes port 8081 at the printed address and passes
+it on. Some servers (trucyber8) drop what Docker forwards into containers but not what reaches a
+program on the server, and the relay goes through the same firewall as the site. Through
+`dev-tunnel.sh`, the site and the hub listen only on the server's own localhost, where the tunnel
+reaches them, and there is no relay.
 
 ## Settings (environment variables)
 
@@ -205,7 +208,7 @@ set on the command line:
 | `FRONTEND_PORT` | `3000` | The site's port: `FRONTEND_PORT=3001 ./dev.sh` when 3000 is taken |
 | `BACKEND_PORT` | `8003` | Where the backend starts; it moves to the next free port by itself |
 | `DEV_HOST` | `localhost` | The site's address. With `--lan`, this computer's network address (found by itself) |
-| `LISTEN_ADDRESS` | `127.0.0.1` | Where the site and the hub listen; `--lan` makes it `0.0.0.0` |
+| `LISTEN_ADDRESS` | `127.0.0.1` | Where the site listens; `--lan` makes it `0.0.0.0` and also relays the hub's 8081 at `DEV_HOST` |
 | `GPU_NOTEBOOKS` | `off` | `GPU_NOTEBOOKS=on ./dev.sh` tries GPU notebooks (a pretend GPU on a laptop) |
 | `REMOTE_DIR`, `CONDA_ENV` | `CyberAI-LearningPlatform`, `llm` | For `./dev-tunnel.sh`: the project's folder on the server, and the conda environment to start it in |
 | `PYTHON` | `python` | The Python `./check.sh` uses |

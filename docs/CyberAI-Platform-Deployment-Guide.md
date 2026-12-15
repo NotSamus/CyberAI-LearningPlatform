@@ -93,7 +93,7 @@ Your computer has to stay on, awake and connected; its address changes with the 
 
 | Server | From outside | How to run |
 | --- | --- | --- |
-| `trucyber8.cs.utep.edu` | site (3000) and backend (8003) answer; hub's 8081 timed out while `ufw` was active | `./dev.sh --lan` on the server; check 8081 answers from outside. Project `~/CyberAI-LearningPlatform`, env `cyberp312` |
+| `trucyber8.cs.utep.edu` | site (3000) and backend (8003) answer; traffic Docker forwards into containers is dropped (ufw is off), so the hub's 8081 needs `dev.sh`'s relay | `./dev.sh --lan` on the server; check 8081 answers from outside. Project `~/CyberAI-LearningPlatform`, env `cyberp312` |
 | `iqsec.cs.utep.edu`, `jakar.utep.edu`, `punakha.utep.edu` | only SSH | `./dev-tunnel.sh <server>` from your computer |
 
 ### Why this is not for a class
