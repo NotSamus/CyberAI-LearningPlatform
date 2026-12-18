@@ -348,6 +348,12 @@
 :root[data-theme="retro"] .topbar :focus-visible { outline: 1px dotted var(--focus-line); outline-offset: -4px; }
 :root[data-theme="retro"] .brand { padding: var(--s1) var(--s2); box-shadow: var(--bevel-out); font-size: var(--t-base); }
 :root[data-theme="retro"] .brand img { width: auto; height: var(--s5); }
+/* Taskbar buttons, raised in the middle of the bar: not the sliding tab other themes have (globals.css) */
+:root[data-theme="retro"] .topnav { align-items: center; }
+:root[data-theme="retro"] .topnav .tab { display: none; }
+:root[data-theme="retro"] .topnav a { height: auto; padding: var(--s2) var(--s3); border-radius: var(--radius); transition: none; }
+:root[data-theme="retro"] .topnav a svg { transition: none; }
+:root[data-theme="retro"] .topnav a.active svg { color: inherit; }
 :root[data-theme="retro"] .topnav a { color: var(--text); box-shadow: var(--bevel-out); font-weight: 400; }
 :root[data-theme="retro"] .topnav a:hover { background: var(--card); }
 :root[data-theme="retro"] .topnav a.active { background: repeating-conic-gradient(var(--card) 0% 25%, var(--checker) 0% 50%) 0 0 / 2px 2px; color: var(--text); box-shadow: var(--bevel-in); font-weight: var(--bold); }

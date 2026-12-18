@@ -2,7 +2,7 @@
 import { ChevronDown, GraduationCap, House, LogOut, Shield, UserRound } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import Brand from "@/components/Brand";
 import Menu from "@/components/Menu";
 import { api, endHubSession } from "@/lib/api";
@@ -22,6 +22,26 @@ function initials(name: string): string {
 export default function TopBar() {
   const me = useMe();
   const path = usePathname();
+  const nav = useRef<HTMLElement | null>(null);
+  // The tab under the area you are in (.topnav .tab in globals.css): where it is, and whether it
+  // slides there. It slides only from one area to another, never when it first shows.
+  const [tab, setTab] = useState<{ left: number; width: number; slide: boolean } | null>(null);
+
+  const placeTab = useCallback((slide: boolean) => {
+    const link = nav.current?.querySelector<HTMLElement>("a.active");
+    setTab((now) => (link ? { left: link.offsetLeft, width: link.offsetWidth, slide: slide && now !== null } : null));
+  }, []);
+
+  // Before the page is painted, so the tab is never seen in the wrong place.
+  useLayoutEffect(() => placeTab(true), [placeTab, path, me]);
+
+  // The links change width when the site's font arrives or the window changes size: follow them, without sliding.
+  useEffect(() => {
+    const settle = () => placeTab(false);
+    document.fonts?.ready.then(settle);
+    window.addEventListener("resize", settle);
+    return () => window.removeEventListener("resize", settle);
+  }, [placeTab]);
 
   // The account's own theme and light or dark, once known: this browser may have shown others last time.
   useEffect(() => {
@@ -46,7 +66,8 @@ export default function TopBar() {
     <header className="topbar">
       <Link href="/" className="brand" aria-label="cyberAI Platform, home"><Brand /></Link>
       {me && (
-        <nav className="topnav" aria-label="Areas">
+        <nav ref={nav} className="topnav" aria-label="Areas">
+          {tab && <span className={`tab ${tab.slide ? "slide" : ""}`} style={{ left: tab.left, width: tab.width }} aria-hidden />}
           {areas.map(({ href, label, icon: Icon, here }) => (
             <Link key={href} href={href} className={here ? "active" : ""} aria-current={here ? "page" : undefined}>
               <Icon aria-hidden />{label}

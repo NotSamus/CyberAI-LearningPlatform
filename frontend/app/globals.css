@@ -184,10 +184,25 @@ input.grow { flex: 1; min-width: var(--w-menu); }
 .brand { display: inline-flex; align-items: center; gap: var(--s2); color: var(--bar-text); font-size: var(--t-lg); font-weight: var(--bold); letter-spacing: -0.01em; text-decoration: none; }
 .brand .ai { color: var(--spark); }
 .brand img { width: auto; height: var(--s6); }
-.topnav { display: flex; align-items: center; gap: var(--s1); }
-.topnav a { display: inline-flex; align-items: center; gap: var(--s2); padding: var(--s2) var(--s3); color: var(--bar-muted); border-radius: var(--radius); font-size: var(--t-sm); font-weight: var(--bold); text-decoration: none; }
+/* Home / Teach / Admin: links standing on the bar's lower edge. Under the area you are in is one tab
+   (.tab, placed by components/TopBar.tsx) of the colour just under the bar (the page, or the white
+   strip of Teach and Admin), so that it runs on into it: rounded on top, and curving out into the
+   page at its two lower corners (::before, ::after). It reaches a little below the bar, over the
+   bar's line and shadow, so no seam shows. Going to another area, it slides over to that link. */
+:root { --under-bar: var(--bg); --tab-curve: 10px; --tab-slide: 0.3s; }
+body:has(.area-tabs) { --under-bar: var(--card); }
+.topnav { position: relative; display: flex; align-self: stretch; align-items: flex-end; gap: var(--s1); }
+.topnav a { position: relative; z-index: 1; display: inline-flex; align-items: center; gap: var(--s2); height: calc(100% - var(--s2)); padding: 0 var(--s4); color: var(--bar-muted); border-radius: var(--radius) var(--radius) 0 0; font-size: var(--t-sm); font-weight: var(--bold); text-decoration: none; transition: background-color 0.2s, color var(--tab-slide); }
 .topnav a:hover { background: var(--bar-hover); color: var(--bar-text); }
-.topnav a.active { background: var(--bar-hover); color: var(--bar-text); box-shadow: inset 0 -2px 0 var(--spark); }
+.topnav a.active, .topnav a.active:hover { background: transparent; color: var(--text); }      /* the tab under it is its background */
+.topnav a svg { transition: color var(--tab-slide); }
+.topnav a.active svg { color: var(--accent); }
+.topnav .tab { position: absolute; bottom: -1px; height: calc(100% - var(--s2) + 1px); background: var(--under-bar); border-radius: var(--radius) var(--radius) 0 0; box-shadow: 0 4px 0 var(--under-bar); pointer-events: none; }
+.topnav .tab.slide { transition: left var(--tab-slide) ease, width var(--tab-slide) ease; }
+.topnav .tab::before, .topnav .tab::after { content: ""; position: absolute; bottom: -4px; width: var(--tab-curve); height: calc(var(--tab-curve) + 4px); }
+.topnav .tab::before { right: 100%; background: radial-gradient(circle at top left, transparent var(--tab-curve), var(--under-bar) calc(var(--tab-curve) + 0.5px)); }
+.topnav .tab::after { left: 100%; background: radial-gradient(circle at top right, transparent var(--tab-curve), var(--under-bar) calc(var(--tab-curve) + 0.5px)); }
+@media (prefers-reduced-motion: reduce) { .topnav a, .topnav a svg, .topnav .tab.slide { transition: none; } }
 .topbar .menu > button.who { gap: var(--s2); padding: var(--s1) var(--s2); background: transparent; color: var(--bar-muted); border-color: transparent; box-shadow: none; font-size: var(--t-sm); font-weight: 400; }
 .topbar .menu > button.who:hover { background: var(--bar-hover); color: var(--bar-text); }
 .avatar { display: inline-grid; place-items: center; width: var(--s6); height: var(--s6); background: var(--avatar); color: var(--bar-text); border-radius: var(--pill); font-size: var(--t-xs); font-weight: var(--bold); }
