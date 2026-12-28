@@ -212,7 +212,11 @@ body:has(.area-tabs) { --under-bar: var(--card); }
    it, and one box of frosted glass in the middle: a navy tint and a blur of the picture behind, so
    the white writing reads as well over the light part of the picture as over the dark. */
 body:has(main.login) { background: url("./loginbackground.png") center / cover fixed no-repeat var(--bg); }
-body:has(main.login) .topbar { background: transparent; border-bottom-color: transparent; box-shadow: none; }
+body:has(main.login) .topbar {
+  background: rgb(255 130 0 / 0.18); 
+  border-bottom-color: transparent;
+  box-shadow: none;
+}
 main.login { display: grid; place-items: center; min-height: calc(100vh - var(--bar-h)); min-height: calc(100dvh - var(--bar-h)); padding: var(--s6) var(--s5); }
 .login-glass {
   display: grid; gap: var(--s5); width: min(400px, 100%); padding: var(--s6);

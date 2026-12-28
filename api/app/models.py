@@ -191,6 +191,10 @@ class Lesson(Base):
     archived_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     # Words a teacher puts on the lesson ("Cybersecurity", "AI", ...), shown to teachers and students.
     tags: Mapped[list] = mapped_column(JSONB, default=list, server_default="[]")    # checked by app.lessons.check_tags
+    # Set only on lessons the platform ships (content/lessons/), e.g. "cyber/tls-basics": the same
+    # name in every deployment, so an update finds the lesson again and students keep their progress.
+    # Lessons made by teachers have none.
+    builtin_key: Mapped[str | None] = mapped_column(String(100), unique=True)
     created_by: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
