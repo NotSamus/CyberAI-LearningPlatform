@@ -75,7 +75,14 @@ docker compose stop && ./backup.sh restore      # go back to the newest; it prin
 
 Without a domain name, the stack can run on the server's IP address: the site at `http://<ip>` and the
 notebooks at `http://<ip>:8081`. It is plain HTTP, as no certificate can be had for a bare address, so
-passwords cross the network unencrypted: keep it to a network you trust. In `deploy/.env`:
+passwords cross the network unencrypted: keep it to a network you trust. From `deploy/`:
+
+```bash
+bash scripts/make-env.sh --ip            # or --ip=10.0.0.5 when it finds the wrong address
+```
+
+It makes the secrets (as without `--ip`) and sets these in `deploy/.env`, with the address that
+`./dev.sh --lan` uses (the one Next.js shows as "Network:"):
 
 ```bash
 APP_DOMAIN=10.0.0.5
@@ -84,6 +91,9 @@ APP_ORIGIN=http://10.0.0.5
 HUB_ORIGIN=http://10.0.0.5:8081
 COMPOSE_FILE=docker-compose.yml:docker-compose.ip.yml
 ```
+
+Running it again keeps the secrets and only replaces these. The site has the address built in, so a new
+one needs `docker compose up -d --build`.
 
 `COMPOSE_FILE` adds `docker-compose.ip.yml` to every `docker compose` command run in `deploy/`, so the
 commands above stay the same. It runs Caddy on the server's own network (`Caddyfile.ip`), because some
