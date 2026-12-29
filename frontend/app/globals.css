@@ -184,28 +184,62 @@ input.grow { flex: 1; min-width: var(--w-menu); }
 .brand { display: inline-flex; align-items: center; gap: var(--s2); color: var(--bar-text); font-size: var(--t-lg); font-weight: var(--bold); letter-spacing: -0.01em; text-decoration: none; }
 .brand .ai { color: var(--spark); }
 .brand img { width: auto; height: var(--s6); }
-.topnav { display: flex; align-items: center; gap: var(--s1); }
-.topnav a { display: inline-flex; align-items: center; gap: var(--s2); padding: var(--s2) var(--s3); color: var(--bar-muted); border-radius: var(--radius); font-size: var(--t-sm); font-weight: var(--bold); text-decoration: none; }
+/* Home / Teach / Admin: links standing on the bar's lower edge. Under the area you are in is one tab
+   (.tab, placed by components/TopBar.tsx) of the colour just under the bar (the page, or the white
+   strip of Teach and Admin), so that it runs on into it: rounded on top, and curving out into the
+   page at its two lower corners (::before, ::after). It reaches a little below the bar, over the
+   bar's line and shadow, so no seam shows. Going to another area, it slides over to that link. */
+:root { --under-bar: var(--bg); --tab-curve: 10px; --tab-slide: 0.3s; }
+body:has(.area-tabs) { --under-bar: var(--card); }
+.topnav { position: relative; display: flex; align-self: stretch; align-items: flex-end; gap: var(--s1); }
+.topnav a { position: relative; z-index: 1; display: inline-flex; align-items: center; gap: var(--s2); height: calc(100% - var(--s2)); padding: 0 var(--s4); color: var(--bar-muted); border-radius: var(--radius) var(--radius) 0 0; font-size: var(--t-sm); font-weight: var(--bold); text-decoration: none; transition: background-color 0.2s, color var(--tab-slide); }
 .topnav a:hover { background: var(--bar-hover); color: var(--bar-text); }
-.topnav a.active { background: var(--bar-hover); color: var(--bar-text); box-shadow: inset 0 -2px 0 var(--spark); }
+.topnav a.active, .topnav a.active:hover { background: transparent; color: var(--text); }      /* the tab under it is its background */
+.topnav a svg { transition: color var(--tab-slide); }
+.topnav a.active svg { color: var(--accent); }
+.topnav .tab { position: absolute; bottom: -1px; height: calc(100% - var(--s2) + 1px); background: var(--under-bar); border-radius: var(--radius) var(--radius) 0 0; box-shadow: 0 4px 0 var(--under-bar); pointer-events: none; }
+.topnav .tab.slide { transition: left var(--tab-slide) ease, width var(--tab-slide) ease; }
+.topnav .tab::before, .topnav .tab::after { content: ""; position: absolute; bottom: -4px; width: var(--tab-curve); height: calc(var(--tab-curve) + 4px); }
+.topnav .tab::before { right: 100%; background: radial-gradient(circle at top left, transparent var(--tab-curve), var(--under-bar) calc(var(--tab-curve) + 0.5px)); }
+.topnav .tab::after { left: 100%; background: radial-gradient(circle at top right, transparent var(--tab-curve), var(--under-bar) calc(var(--tab-curve) + 0.5px)); }
+@media (prefers-reduced-motion: reduce) { .topnav a, .topnav a svg, .topnav .tab.slide { transition: none; } }
 .topbar .menu > button.who { gap: var(--s2); padding: var(--s1) var(--s2); background: transparent; color: var(--bar-muted); border-color: transparent; box-shadow: none; font-size: var(--t-sm); font-weight: 400; }
 .topbar .menu > button.who:hover { background: var(--bar-hover); color: var(--bar-text); }
 .avatar { display: inline-grid; place-items: center; width: var(--s6); height: var(--s6); background: var(--avatar); color: var(--bar-text); border-radius: var(--pill); font-size: var(--t-xs); font-weight: var(--bold); }
 .page { max-width: var(--w-page); margin: 0 auto; padding: var(--s6) var(--s5); }
 .page > p.muted, .form p.muted { max-width: var(--measure); }
-/* Logging in: the navy of the bar goes on into a band, and the card sits over its lower edge */
-body:has(main.login) .topbar { border-bottom-color: transparent; box-shadow: none; }      /* bar and band are one */
-.login-band { padding: var(--s8) var(--s5) calc(var(--s8) + var(--s7)); background: var(--navy); color: var(--bar-text); text-align: center; }
-.login-band > * { max-width: var(--measure); margin: 0 auto; }
-.login-band .eyebrow { margin-bottom: var(--s2); color: var(--spark); font-size: var(--t-xs); font-weight: var(--bold); letter-spacing: 0.05em; text-transform: uppercase; }
-.login-band h1 { margin-bottom: var(--s2); color: var(--bar-text); font-size: var(--t-3xl); letter-spacing: -0.02em; }
-.login-band p:last-child { color: var(--bar-muted); }
-.login-card { width: min(384px, calc(100% - 2 * var(--s5))); margin: calc(-1 * var(--s8)) auto var(--s8); }
-.login form { display: grid; gap: var(--s4); padding: var(--s6) var(--s5); background: var(--card); border: 1px solid var(--edge); border-radius: var(--radius); box-shadow: var(--shadow-3); }
-.login-card > p { margin: var(--s4) 0 0; font-size: var(--t-sm); text-align: center; }
+/* Logging in: the picture behind the whole page (app/loginbackground.png), the bar see-through over
+   it, and one box of frosted glass in the middle: a navy tint and a blur of the picture behind, so
+   the white writing reads as well over the light part of the picture as over the dark. */
+body:has(main.login) { background: url("./loginbackground.png") center / cover fixed no-repeat var(--bg); }
+body:has(main.login) .topbar {
+  background: rgb(255 130 0 / 0.18); 
+  border-bottom-color: transparent;
+  box-shadow: none;
+}
+main.login { display: grid; place-items: center; min-height: calc(100vh - var(--bar-h)); min-height: calc(100dvh - var(--bar-h)); padding: var(--s6) var(--s5); }
+.login-glass {
+  display: grid; gap: var(--s5); width: min(400px, 100%); padding: var(--s6);
+  color: hsl(0, 0%, 100%);
+  background: hsla(215, 60%, 12%, 0.45);
+  border: 1px solid hsla(0, 0%, 100%, 0.22);
+  border-radius: calc(2 * var(--radius));
+  box-shadow: inset 0 1px 0 hsla(0, 0%, 100%, 0.18), 0 16px 48px hsla(215, 80%, 5%, 0.45);
+  -webkit-backdrop-filter: blur(18px) saturate(150%);
+  backdrop-filter: blur(18px) saturate(150%);
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .login-glass { background: hsla(215, 60%, 12%, 0.88); }      /* no blur: a darker tint keeps the writing readable */
+}
+.login-head { text-align: center; }
+.login-head .eyebrow { margin: 0 0 var(--s2); color: var(--spark); font-size: var(--t-xs); font-weight: var(--bold); letter-spacing: 0.05em; text-transform: uppercase; }
+.login-head h1 { margin: 0 0 var(--s2); color: inherit; font-size: var(--t-3xl); letter-spacing: -0.02em; }
+.login-head p:last-child { margin: 0; color: hsla(0, 0%, 100%, 0.75); }
+.login form { display: grid; gap: var(--s4); }
+.login-glass > p.muted { margin: 0; color: hsla(0, 0%, 100%, 0.7); font-size: var(--t-sm); text-align: center; }
+.login-glass .error { margin: 0; padding: var(--s2) var(--s3); background: hsl(0, 85%, 96%); color: hsl(0, 70%, 38%); border-radius: var(--radius); }
 .login label, .stack label, .form label { display: grid; gap: var(--s1); font-size: var(--t-sm); font-weight: var(--bold); }
 .stack { display: grid; gap: var(--s4); max-width: 384px; }
-
 /* --- Cards, labels and rows --------------------------------------------------------------------- */
 .card { display: block; height: 100%; padding: var(--s5); background: var(--card); color: inherit; border: 1px solid var(--edge); border-radius: var(--radius); box-shadow: var(--shadow-1); text-decoration: none; }
 a.card:hover { box-shadow: var(--shadow-2); }

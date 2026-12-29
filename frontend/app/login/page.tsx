@@ -54,37 +54,37 @@ export default function LoginPage() {
 
   return (
     <main className="login">
-      {/* The navy of the bar goes on down the page, with the card for logging in over its edge */}
-      <div className="login-band">
-        <p className="eyebrow">Cyber security and AI</p>
-        <h1>Log in</h1>
-        <p>Lessons, knowledge checks and notebook assignments for your courses.</p>
-      </div>
-      <div className="login-card">
-      {/* method="post": sent before the page's script has loaded, the form must never put the
-          password in the address */}
-      <form method="post" onSubmit={submit}>
-        <label>
-          Username
-          <input
-            name="username" autoComplete="username" autoCapitalize="none" autoFocus required
-            value={username} onChange={(e) => setUsername(e.target.value)}
-          />
-        </label>
-        <label>
-          Password
-          <input
-            name="password" type="password" autoComplete="current-password" required
-            value={password} onChange={(e) => setPassword(e.target.value)}
-          />
-        </label>
-        <button type="submit" disabled={busy}>{busy ? "Logging in…" : "Log in"}</button>
-        {error && <p className="error" role="alert">{error}</p>}
-      </form>
-      <p className="muted">
-        Accounts are made by the platform&apos;s admins. Forgot your password? Ask your teacher or an
-        admin for a new one.
-      </p>
+      {/* One frosted-glass box in the middle of the page, over the picture behind it (globals.css) */}
+      <div className="login-glass">
+        <div className="login-head">
+          <p className="eyebrow">Cyber security and AI</p>
+          <h1>Log in</h1>
+          <p>Lessons, knowledge checks and notebook assignments for your courses.</p>
+        </div>
+        {/* method="post": sent before the page's script has loaded, the form must never put the
+            password in the address */}
+        <form method="post" onSubmit={submit}>
+          <label>
+            Username
+            <input
+              name="username" autoComplete="username" autoCapitalize="none" autoFocus required
+              value={username} onChange={(e) => setUsername(e.target.value)}
+            />
+          </label>
+          <label>
+            Password
+            <input
+              name="password" type="password" autoComplete="current-password" required
+              value={password} onChange={(e) => setPassword(e.target.value)}
+            />
+          </label>
+          <button type="submit" disabled={busy}>{busy ? "Logging in…" : "Log in"}</button>
+          {error && <p className="error" role="alert">{error}</p>}
+        </form>
+        <p className="muted">
+          Accounts are made by the platform&apos;s admins. Forgot your password? Ask your teacher or an
+          admin for a new one.
+        </p>
       </div>
     </main>
   );
