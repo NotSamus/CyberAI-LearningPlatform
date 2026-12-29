@@ -1,0 +1,15 @@
+# docker-compose.ip.yml: the site and the notebooks on the server's IP address, over plain HTTP (no
+# certificate can be had without a domain name). APP_DOMAIN is the IP, HUB_DOMAIN the IP and :8081.
+http://{$APP_DOMAIN} {
+	@backend path /api/* /oauth/*
+	handle @backend {
+		reverse_proxy 127.0.0.1:18000
+	}
+	handle {
+		reverse_proxy 127.0.0.1:13000
+	}
+}
+
+http://{$HUB_DOMAIN} {
+	reverse_proxy 127.0.0.1:18081
+}

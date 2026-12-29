@@ -71,6 +71,26 @@ export COMPOSE_FILE=deploy/docker-compose.yml
 docker compose stop && ./backup.sh restore      # go back to the newest; it prints how to start the site again
 ```
 
+### No domain name: the server's IP address
+
+Without a domain name, the stack can run on the server's IP address: the site at `http://<ip>` and the
+notebooks at `http://<ip>:8081`. It is plain HTTP, as no certificate can be had for a bare address, so
+passwords cross the network unencrypted: keep it to a network you trust. In `deploy/.env`:
+
+```bash
+APP_DOMAIN=10.0.0.5
+HUB_DOMAIN=10.0.0.5:8081
+APP_ORIGIN=http://10.0.0.5
+HUB_ORIGIN=http://10.0.0.5:8081
+COMPOSE_FILE=docker-compose.yml:docker-compose.ip.yml
+```
+
+`COMPOSE_FILE` adds `docker-compose.ip.yml` to every `docker compose` command run in `deploy/`, so the
+commands above stay the same. It runs Caddy on the server's own network (`Caddyfile.ip`), because some
+servers (trucyber8) drop the traffic Docker forwards into containers; the other services listen on
+127.0.0.1 only. It needs Docker Compose 2.24 or newer (`docker compose version`). Open ports 80 and 8081
+in the firewall (`sudo ufw allow 80/tcp && sudo ufw allow 8081/tcp`).
+
 ### Updating a server that is already running
 
 ```bash

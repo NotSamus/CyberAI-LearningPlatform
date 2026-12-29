@@ -1,0 +1,21 @@
+# The stack on the server's IP address, without a domain name: plain HTTP, the site on port 80 and the
+# notebooks on 8081 (http://<ip> and http://<ip>:8081). Used together with docker-compose.yml; set
+#   COMPOSE_FILE=docker-compose.yml:docker-compose.ip.yml
+# in deploy/.env and every `docker compose` command in deploy/ uses both. See README.md, "No domain name".
+#
+# Caddy runs on the server's own network instead of a Docker one: some servers (trucyber8) drop what
+# Docker forwards into containers but let other computers reach programs on the server itself. The
+# services it passes requests to are published on 127.0.0.1 only, so they stay unreachable from outside.
+services:
+  caddy:
+    network_mode: host
+    ports: !reset []
+    networks: !reset []
+    volumes:
+      - ./Caddyfile.ip:/etc/caddy/Caddyfile:ro
+  frontend:
+    ports: ["127.0.0.1:13000:3000"]
+  backend:
+    ports: ["127.0.0.1:18000:8000"]
+  jupyterhub:
+    ports: ["127.0.0.1:18081:8000"]
