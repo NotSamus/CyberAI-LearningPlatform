@@ -1,0 +1,3 @@
+# Used only for api/Dockerfile (built from the project root): keep host bytecode out of the image.
+**/__pycache__
+**/*.pyc

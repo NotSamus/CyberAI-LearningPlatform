@@ -5,7 +5,7 @@
 \begin{document}
 
 \doctop{CyberAI Learning Platform}{How the platform works}
-  {Lessons, Jupyter notebooks and autograding for a class \textperiodcentered{} as of December 15, 2026}
+  {Lessons, Jupyter notebooks and autograding for a class \textperiodcentered{} as of December 18, 2026}
 
 \noindent
 \begin{minipage}[t]{0.235\linewidth}\stat{Services}{6}\end{minipage}\hfill
@@ -189,9 +189,9 @@ backend restarts are picked up again by themselves.
 \midrule
 Postgres (\cmd{pg-data} volume) & Accounts (passwords only as Argon2 hashes), courses, lessons and their pictures,
   students' answers and progress, notebooks and data files, submissions, grades, announcements, themes. &
-  a database backup \\
+  \cmd{./backup.sh} \\
 Each person's home (\cmd{jupyterhub-user-*} volumes) & Students' working copies of notebooks and data files, and
-  whatever else they save in JupyterLab. Teachers' editing copies, under \cmd{editing/}. & the Docker volumes \\
+  whatever else they save in JupyterLab. Teachers' editing copies, under \cmd{editing/}. & \cmd{./backup.sh} \\
 \cmd{hub-data}, \cmd{caddy-data} & JupyterHub's own records; Caddy's certificates. & the Docker volumes \\
 \bottomrule
 \end{tabularx}}

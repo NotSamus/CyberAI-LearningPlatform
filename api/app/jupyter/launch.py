@@ -10,7 +10,7 @@ from fastapi.concurrency import run_in_threadpool
 from sqlalchemy.orm import Session
 
 from .. import assignments, config, courses, submissions
-from ..db import get_db
+from ..db import get_db, release
 from ..models import Assignment
 from . import hub_client
 from .deps import PlatformUser, get_current_user_optional
@@ -164,6 +164,7 @@ async def launch(
     db: Session = Depends(get_db),
 ):
     server = server_for(assignment)
+    await release(db)
     with hub_errors():
         await running_server(user, server)
         # Recorded before the notebook is read: once a student has opened it, it can no longer be
@@ -196,6 +197,7 @@ async def submit(
     server = server_for(assignment)
     megabytes = assignments.MAX_SUBMISSION_BYTES // (1024 * 1024)
     too_large = f"Your notebook is larger than {megabytes} MB. Clear its outputs (Edit > Clear Outputs of All Cells), save it, and submit again."
+    await release(db)
     with hub_errors():
         await running_server(user, server)
         try:
@@ -205,7 +207,7 @@ async def submit(
     if notebook is None:
         raise HTTPException(400, "There is nothing to submit yet: open the notebook first.")
     try:
-        assignments.check_notebook(notebook, assignments.MAX_SUBMISSION_BYTES)
+        await run_in_threadpool(assignments.check_notebook, notebook, assignments.MAX_SUBMISSION_BYTES)
     except assignments.AssignmentError:
         raise HTTPException(400, "Your notebook file could not be read as a notebook. Open it, save it, and submit again.")
 

@@ -146,7 +146,26 @@ function logIn<T>(): Promise<T> {
   return new Promise<T>(() => {});
 }
 
+// The logged-in account, asked for once per page load and shared by every component that shows
+// it (lib/useMe.ts) instead of each asking again. A change made through api() (a theme, a password)
+// may change it, so it is asked for afresh after one.
+let meRequest: Promise<Me> | null = null;
+let knownMe: Me | null = null;
+
+export function cachedMe(): Me | null {
+  return knownMe;
+}
+
+export function getMe(): Promise<Me> {
+  meRequest ??= api<Me>("/me").then(
+    (me) => (knownMe = me),
+    (e) => { meRequest = null; throw e; },
+  );
+  return meRequest;
+}
+
 export async function api<T>(path: string, init?: RequestInit): Promise<T> {
+  if (init?.method && init.method !== "GET") { meRequest = null; knownMe = null; }
   const res = await fetch(`/api${path}`, { credentials: "same-origin", ...init });
   if (res.status === 401 && window.location.pathname !== "/login") return logIn<T>();
   const body = await res.json().catch(() => ({}));
