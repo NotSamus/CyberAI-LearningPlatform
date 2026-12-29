@@ -10,6 +10,7 @@ Architecture & Setup" doc. File map:
 | `deploy/images/` | CPU and GPU student notebook images (build context is `deploy/images`) |
 | `grader/` (project root) | Grading service: Otter-Grader in throwaway containers; built by `docker compose` |
 | `deploy/scripts/host-setup.sh` | Fresh Ubuntu server: driver, Docker, NVIDIA Container Toolkit, firewall |
+| `backup.sh` (project root) | Nightly backups of the database and notebook homes, and restoring them |
 | `deploy/scripts/reset-student.sh` | Archive and wipe one student's home volume |
 | `deploy/scripts/gpu_usage_logger.py` | Per-minute CSV of GPU use per student container |
 | `deploy/examples/nextjs/` | "Open Notebook" component and Next.js headers/rewrites |
@@ -57,6 +58,18 @@ no migration. An import may be up to 101 MB: Caddy lets that through as it is, b
 puts in front of this server must allow requests that large to `/api/teach/lesson-imports`. It must
 also wait several minutes for the answer: preparing autograded notebooks took 3.5 minutes for three of them,
 and a proxy that gives up sooner shows an error for an import that still goes through.
+
+### Backups
+
+`backup.sh` in the project folder (not in `deploy/`) saves the database and every notebook home, and restores
+them; the project `README.md`, "Backups", describes it. For this stack, from the project folder:
+
+```bash
+export COMPOSE_FILE=deploy/docker-compose.yml
+./backup.sh                  # back up now
+./backup.sh schedule         # and every night at 11 pm; backups older than 30 days are deleted
+docker compose stop && ./backup.sh restore      # go back to the newest; it prints how to start the site again
+```
 
 ### Updating a server that is already running
 

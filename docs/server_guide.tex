@@ -5,7 +5,7 @@
 \begin{document}
 
 \doctop{CyberAI Learning Platform}{Server guide}
-  {Running, installing, updating and backing up the platform \textperiodcentered{} as of December 15, 2026}
+  {Running, installing, updating and backing up the platform \textperiodcentered{} as of December 18, 2026}
 
 \noindent
 \begin{minipage}[t]{0.235\linewidth}\stat{UTEP servers run today}{\cmd{dev.sh}}\end{minipage}\hfill
@@ -18,7 +18,8 @@
 command starts everything, applies the database migrations and makes new secrets, and the site opens at the server's
 address over plain \cmd{http}, for testers you trust. For a class, the Docker stack in \cmd{deploy/} runs the six
 services behind Caddy with HTTPS, its settings and secrets in \cmd{deploy/.env}. Either way, an update is
-\cmd{git pull}, a restart that rebuilds, and the migrations; and the Postgres database is the one thing to back up.
+\cmd{git pull}, a restart that rebuilds, and the migrations; and \cmd{./backup.sh schedule}, run once,
+backs up the database and the notebooks every night.
 \end{keybox}
 
 \sectiontitle{1. Two ways to run it}
@@ -313,16 +314,27 @@ Who reset another admin's password or changed admin rights is in the backend's l
 
 \sectiontitle{12. Backups}
 
-Every lesson, notebook, data file, submission and grade is in Postgres: back up the database. Students' working files
-are in the \cmd{jupyterhub-user-*} volumes, one per person. These are the standard \cmd{pg_dump} commands, not scripts
-of this project:
+\cmd{./backup.sh}, from the project folder, saves the database (every lesson, notebook, data file, submission and grade)
+and the files in every notebook home to \cmd{~/cyberai-backups}:
 
 \begin{shell}
-# Docker stack, from deploy/
-docker compose exec -T db pg_dump -U platform platform > platform-$(date +%F).sql
-# dev.sh, from the project folder, while it runs
-docker compose -f deploy/docker-compose.dev.yml exec -T db \
-  pg_dump -U platform platform > platform-$(date +%F).sql
+./backup.sh               # back up now
+./backup.sh schedule      # once per server: every night at 11 pm, kept for 30 days
+./backup.sh list          # what there is; the newest should be from last night
+./backup.sh restore       # the newest, or a day: ./backup.sh restore 2026-12-18
+\end{shell}
+
+Stop the site before restoring, and start it again afterwards: \cmd{./dev.sh --lan} applies the migrations. The state
+before a restore is saved first, as \cmd{<date>-before-restore}, so a restore can be undone. 11 pm is the server's time,
+and \cmd{~/cyberai-backups/backup.log} says what each night did. For the Docker stack, put
+\cmd{COMPOSE_FILE=deploy/docker-compose.yml} before each command. Packages installed with pip and \cmd{deploy/.env} are
+not saved.
+
+The backups are on the server's own disk: copy them off it too, to a computer allowed to hold student records. The
+project's \cmd{README.md}, ``Backups'', covers a new server and a damaged database.
+
+\begin{shell}
+rsync -a <user>@<server>:cyberai-backups/ ~/cyberai-backups/
 \end{shell}
 
 Each notebook home is a volume named after its hub user, with the dash written as \cmd{-2d}. Student \cmd{s-33}'s
