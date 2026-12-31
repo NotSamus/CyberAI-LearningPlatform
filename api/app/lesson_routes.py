@@ -16,12 +16,12 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session, undefer
 from starlette.datastructures import UploadFile
 
-from app import assignments, courses, grading, lesson_zip, lessons
+from app import assignments, builtin_lessons, courses, grading, lesson_zip, lessons
 from app.db import get_db
 from app.exports import file_stem
 from app.jupyter.deps import PlatformUser
 from app.jupyter.launch import require_user
-from app.models import Course, Lesson
+from app.models import Course, Lesson, LessonDue
 from app.teach import require_teacher
 
 teach_router = APIRouter(prefix="/api/teach", tags=["lessons"])
@@ -50,6 +50,7 @@ def _details(lesson: Lesson, course_names: dict[int, str]) -> dict:
         "changed": lesson.published and lesson.blocks != lesson.live_blocks,
         "blocks_count": len(lesson.blocks),
         "archived_at": _iso(lesson.archived_at),
+        "due_at": _iso(lesson.due_at),
     }
 
 
@@ -62,6 +63,7 @@ def list_lessons(archived: bool = False, teacher: PlatformUser = Depends(require
         query = query.where(Lesson.archived_at.is_not(None)).order_by(Lesson.archived_at.desc(), Lesson.id)
     else:
         query = query.where(Lesson.archived_at.is_(None)).order_by(Lesson.position, Lesson.id)
+    query = query.where(Lesson.builtin_key.is_(None))      # the built-in ones are edited in content/lessons/, not here
     return [_details(lesson, course_names) for lesson in db.scalars(query)]
 
 
@@ -106,13 +108,14 @@ def get_lesson(lesson_id: int, teacher: PlatformUser = Depends(require_teacher),
 class Changes(BaseModel):
     """Only the fields that are sent are changed. `blocks` replaces the whole working copy (students
     keep the published version until the next Publish); the other fields take effect at once.
-    `course_id: null` takes the lesson out of its course."""
+    `course_id: null` takes the lesson out of its course, `due_at: null` takes its due date away."""
     title: str | None = None
     summary: str | None = None
     blocks: list | None = None
     tags: list[str] | None = Field(default=None, max_length=50)     # checked by lessons.check_tags (at most MAX_TAGS kept)
     for_everyone: bool | None = None
     course_id: int | None = None
+    due_at: datetime | None = None
 
 
 @teach_router.patch("/lessons/{lesson_id}")
@@ -131,6 +134,10 @@ def change_lesson(lesson_id: int, body: Changes, teacher: PlatformUser = Depends
             if body.course_id is not None and db.get(Course, body.course_id) is None:
                 raise lessons.LessonError("That course does not exist.")
             lesson.course_id = body.course_id
+        if "due_at" in body.model_fields_set:
+            if lesson.builtin_key and body.due_at is not None:
+                raise lessons.LessonError("A lesson from Explore gets its due dates there, one for each course.")
+            lesson.due_at = assignments.check_due_at(body.due_at)
     except lessons.LessonError as e:
         db.rollback()
         raise HTTPException(400, str(e))
@@ -288,6 +295,59 @@ async def import_lessons(request: Request, teacher: PlatformUser = Depends(requi
         raise HTTPException(400, f"Otter could not prepare a notebook in this file, so nothing was imported. {e}")
 
 
+# --- built-in lessons given with a due date (Explore) -----------------------------------------------
+
+class NewDue(BaseModel):
+    lesson_id: int
+    course_id: int | None = None        # None: every student
+    due_at: datetime
+
+
+class DueChange(BaseModel):
+    due_at: datetime
+
+
+def _due_or_404(db: Session, due_id: int) -> LessonDue:
+    due = db.get(LessonDue, due_id)
+    if due is None:
+        raise HTTPException(404, "No such due date.")
+    return due
+
+
+@teach_router.post("/lesson-dues", status_code=201)
+def give_lesson(body: NewDue, teacher: PlatformUser = Depends(require_teacher), db: Session = Depends(get_db)):
+    """Gives a built-in lesson to a course, or to every student, to be done by a date. Students see
+    it on Home with the date; it is done once they mark the lesson complete."""
+    lesson = _lesson_or_404(db, body.lesson_id)
+    if not lesson.builtin_key:
+        raise HTTPException(400, "Only lessons from Explore can be given with a due date.")
+    if body.course_id is not None and db.get(Course, body.course_id) is None:
+        raise HTTPException(400, "That course does not exist.")
+    given = db.scalar(select(LessonDue).where(LessonDue.lesson_id == lesson.id, LessonDue.course_id.is_not_distinct_from(body.course_id)))
+    if given is not None:
+        raise HTTPException(400, f"This lesson is already given to {'that course' if body.course_id else 'every student'}. Change its due date instead.")
+    due = LessonDue(lesson_id=lesson.id, course_id=body.course_id, due_at=assignments.check_due_at(body.due_at), created_by=teacher.id)
+    db.add(due)
+    db.commit()
+    return _due(due, courses.names(db))
+
+
+@teach_router.patch("/lesson-dues/{due_id}")
+def change_due(due_id: int, body: DueChange, teacher: PlatformUser = Depends(require_teacher), db: Session = Depends(get_db)):
+    due = _due_or_404(db, due_id)
+    due.due_at = assignments.check_due_at(body.due_at)
+    db.commit()
+    return _due(due, courses.names(db))
+
+
+@teach_router.delete("/lesson-dues/{due_id}")
+def remove_due(due_id: int, teacher: PlatformUser = Depends(require_teacher), db: Session = Depends(get_db)):
+    """Takes the due date away: the lesson stays under Explore, and students keep their progress in it."""
+    db.delete(_due_or_404(db, due_id))
+    db.commit()
+    return {"deleted": True}
+
+
 # --- for everyone who is logged in ----------------------------------------------------------------
 
 def visible_lesson(lesson_id: int, user: PlatformUser = Depends(require_user), db: Session = Depends(get_db)) -> Lesson:
@@ -307,11 +367,54 @@ def _mine(lesson: Lesson, course_names: dict[int, str], progress, closed: int) -
     }
 
 
+def _due(due: LessonDue, course_names: dict[int, str]) -> dict:
+    return {
+        "id": due.id, "lesson_id": due.lesson_id, "course_id": due.course_id,
+        "course": course_names.get(due.course_id) if due.course_id else None, "due_at": _iso(due.due_at),
+    }
+
+
 @router.get("/lessons")
 def my_lessons(user: PlatformUser = Depends(require_user), db: Session = Depends(get_db)):
-    """The lessons this person may see, in order, each with their own progress."""
+    """The lessons this person may see, in order, each with their own progress and its due date if it
+    has one. Then the built-in
+    lessons given with a due date (`due_at`, `due_id`), under the course they were given to: for a
+    student each lesson once, with its soonest due date; for a teacher each time it was given."""
     course_names, progress, closed = courses.names(db), lessons.progress_of(db, user.id), lessons.closed_counts(db, user.id)
-    return [_mine(lesson, course_names, progress.get(lesson.id), closed.get(lesson.id, 0)) for lesson in lessons.list_visible(db, user)]
+    found = [
+        {**_mine(lesson, course_names, progress.get(lesson.id), closed.get(lesson.id, 0)), "due_at": _iso(lesson.due_at), "due_id": None}
+        for lesson in lessons.list_visible(db, user)
+    ]
+    seen = set()
+    for due, lesson in lessons.dues_for(db, user):
+        if not user.can_teach:
+            if lesson.id in seen:
+                continue
+            seen.add(lesson.id)
+        found.append({
+            **_mine(lesson, course_names, progress.get(lesson.id), closed.get(lesson.id, 0)),
+            "course_id": due.course_id, "course": course_names.get(due.course_id) if due.course_id else None,
+            "due_at": _iso(due.due_at), "due_id": due.id,
+        })
+    return found
+
+
+@router.get("/explore")
+def explore(user: PlatformUser = Depends(require_user), db: Session = Depends(get_db)):
+    """The lessons the platform comes with (app/builtin_lessons.py), in order, each with its topic,
+    this person's own progress, and the due dates it was given with that apply to them (all of
+    them, for a teacher)."""
+    course_names, progress, closed = courses.names(db), lessons.progress_of(db, user.id), lessons.closed_counts(db, user.id)
+    dues: dict[int, list[dict]] = {}
+    for due, _ in lessons.dues_for(db, user):
+        dues.setdefault(due.lesson_id, []).append(_due(due, course_names))
+    return [
+        {
+            **_mine(lesson, course_names, progress.get(lesson.id), closed.get(lesson.id, 0)),
+            "topic": builtin_lessons.topic_of(lesson.builtin_key), "dues": dues.get(lesson.id, []),
+        }
+        for lesson in lessons.list_visible(db, user, builtin=True)
+    ]
 
 
 @router.get("/lessons/{lesson_id}")
@@ -321,10 +424,18 @@ def read_lesson(lesson: Lesson = Depends(visible_lesson), user: PlatformUser = D
     lessons.record_open(db, lesson.id, user.id)
     blocks = lessons.view(db, user, lesson)
     checks = [block for block in blocks if lessons.is_check(block)]
-    after = [
-        other for other in lessons.list_visible(db, user)
-        if other.course_id == lesson.course_id and (other.position, other.id) > (lesson.position, lesson.id)
-    ]
+    # Next: the next lesson of the same course, or for a built-in one the next one of its topic.
+    if lesson.builtin_key:
+        topic = builtin_lessons.topic_of(lesson.builtin_key)
+        after = [
+            other for other in lessons.list_visible(db, user, builtin=True)
+            if builtin_lessons.topic_of(other.builtin_key) == topic and (other.position, other.id) > (lesson.position, lesson.id)
+        ]
+    else:
+        after = [
+            other for other in lessons.list_visible(db, user)
+            if other.course_id == lesson.course_id and (other.position, other.id) > (lesson.position, lesson.id)
+        ]
     return {
         **_mine(lesson, courses.names(db), lessons.progress_of(db, user.id).get(lesson.id), 0),
         "questions": len(checks),

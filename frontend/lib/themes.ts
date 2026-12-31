@@ -5,7 +5,7 @@
 // app/globals.css (Standard) and app/styles/themes.css.
 
 export const THEMES = [
-  { id: "standard", name: "Standard", description: "UTEP blue and orange, on white or on charcoal." },
+  { id: "standard", name: "Standard", description: "Deep navy, plum and teal with orange, on pale lavender or on midnight blue." },
   { id: "halloween", name: "Halloween", description: "Pumpkin orange and purple, on bone white or midnight, with a few bats." },
   { id: "retro", name: "Retro 95", description: "Grey windows on a teal desktop, like a computer from 1995." },
   { id: "christmas", name: "Christmas", description: "Pine green and cranberry red, on snow white or a winter night, with falling snow and a string of lights." },

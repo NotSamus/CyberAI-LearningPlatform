@@ -27,7 +27,7 @@ from sqlalchemy import select
 from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import Session
 
-from app import assignments, auth, grading, usernames
+from app import assignments, auth, builtin_lessons, grading, usernames
 from app.db import SessionLocal
 from app.models import ROLES, User
 
@@ -100,6 +100,14 @@ def run(args: argparse.Namespace, db: Session) -> None:
         state = "published to every student" if assignment.published else "a draft: publish it in Settings > Assignments"
         kind = "autograded" if assignment.autograded else "graded by hand"
         print(f"Imported '{assignment.title}' (id {assignment.id}; {kind}; {state})")
+    elif args.command == "sync-lessons":
+        report = builtin_lessons.sync(db)
+        for label, keys in [("Added", report.added), ("Updated", report.updated), ("Unpublished (folder removed)", report.hidden)]:
+            if keys:
+                print(f"{label}: {', '.join(keys)}")
+        print(f"Built-in lessons: {len(report.added)} added, {len(report.updated)} updated, {len(report.unchanged)} unchanged.")
+        for problem in report.problems:
+            print(f"  ! {problem}")
 
 
 def main(argv: list[str] | None = None) -> None:
@@ -122,6 +130,8 @@ def main(argv: list[str] | None = None) -> None:
     password.add_argument("username")
 
     commands.add_parser("list-users", help="show every account")
+
+    commands.add_parser("sync-lessons", help="bring the built-in lessons (content/lessons/, shown under Explore) up to date")
 
     imported = commands.add_parser("import-assignment", help="add a notebook file as an assignment")
     imported.add_argument("file", help="path to the .ipynb file")

@@ -8,9 +8,11 @@ import Announcements from "@/components/learn/Announcements";
 import CourseSection from "@/components/learn/CourseSection";
 import DueSoon from "@/components/learn/DueSoon";
 import HomeSide from "@/components/learn/HomeSide";
+import StudentTabs from "@/components/learn/StudentTabs";
 import TeachStrip from "@/components/learn/TeachStrip";
 import UpNext, { SHOWN, whatIsNext } from "@/components/learn/UpNext";
 import { byCourse } from "@/components/learn/courses";
+import { dueItems } from "@/lib/due";
 import { api, type Announcement, type MyAssignment } from "@/lib/api";
 import type { MyLesson } from "@/lib/lessons";
 import { useMe } from "@/lib/useMe";
@@ -53,16 +55,18 @@ export default function Home() {
     const open = items.filter((a) => !a.submission).length;
     standing.push(open === 0 ? "every assignment handed in" : `${open} ${open === 1 ? "assignment" : "assignments"} to hand in`);
   }
-  // The assignments Up next shows, so that Due soon does not list them a second time.
-  const upNext = !teacher && lessons && items
-    ? whatIsNext(lessons, items).slice(0, SHOWN).flatMap((item) => (item.key.startsWith("assignment-") ? [Number(item.key.slice(11))] : []))
-    : [];
+  // What Up next shows, so that Due soon does not list it a second time.
+  const upNext = !teacher && lessons && items ? whatIsNext(lessons, items).slice(0, SHOWN).map((item) => item.key) : [];
+  // Everything with a due date: assignments, and lessons given with one.
+  const due = lessons && items ? dueItems(items, lessons) : [];
 
   const summary = teacher
     ? "What your students see, drafts included. Your own progress is not shown here."
     : loaded && standing.length > 0 ? standing.join(" · ") : undefined;
 
   return (
+    <>
+    {known && !teacher && <StudentTabs />}
     <main className="page home">
       {teacher && <TeachStrip />}
       <PageHeader title={teacher ? "Lessons and assignments" : "My lessons and assignments"} description={known ? summary : undefined} />
@@ -90,14 +94,15 @@ export default function Home() {
           )}
 
           {loaded && known && !empty && !teacher && <UpNext lessons={lessons} assignments={items} />}
-          {loaded && known && !empty && <DueSoon assignments={items} asTeacher={teacher} shown={upNext} />}
+          {loaded && known && !empty && <DueSoon items={due} asTeacher={teacher} shown={upNext} />}
           <Announcements items={news} />
           {loaded && known && byCourse(lessons, items).map((group) => (
             <CourseSection key={group.id ?? "everyone"} group={group} asTeacher={teacher} gpuOn={Boolean(me?.gpu_notebooks)} />
           ))}
         </div>
-        {loaded && known && today && <HomeSide today={today} assignments={items} asTeacher={teacher} />}
+        {loaded && known && today && <HomeSide today={today} assignments={due} asTeacher={teacher} />}
       </div>
     </main>
+    </>
   );
 }

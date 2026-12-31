@@ -17,18 +17,34 @@
   --radius: 8px; --radius-small: 4px; --pill: 9999px;
   /* How long a line of reading text may get: about 75 characters */
   --measure: 34em;
-  /* UTEP's colours: the bar is UTEP Blue (#041E42), its quiet words UTEP Silver (#B1B3B3), and the
-     spark (logo, the bar's marks) UTEP Orange (#FF8200), which is only ever used on navy: on white
-     it is too light for text, so links and buttons use the darker orange of --accent. */
+  /* The palette: Mysterious Depths #0C0827 (the dark page), Tetsu-Kon Blue #14194D (the bar,
+     code), Surf the Web #25387A (the strip under the bar), Swiss Plum #5950B8 (tiles, today; dimmer in
+     lines) and Fishy House #1EA598 (the avatar, progress; done and right), with orange #F47F14 only for
+     what can be clicked and where you are: links, buttons, the tab you are on (and the spark). On white that
+     orange is too light for text, so the light version's --accent is a darker one. */
   --bar-h: 56px;
-  --navy: hsl(215, 89%, 14%);
-  --bar-text: hsl(214, 30%, 96%);
-  --bar-muted: hsl(180, 1%, 70%);
-  --bar-hover: hsl(215, 70%, 24%);
-  --bar-line: hsl(214, 35%, 50%);
+  --navy: hsl(234.7, 58.8%, 19%);
+  --bar-text: hsl(230, 40%, 97%);
+  --bar-muted: hsl(230, 35%, 82%);
+  --bar-hover: hsl(226.6, 53.5%, 31.2%);
+  --bar-line: hsl(231.5, 47%, 55%);
   --bar-edge: transparent;
-  --spark: hsl(31, 100%, 50%);
-  --avatar: hsl(220, 60%, 32%);
+  --spark: hsl(28.7, 91%, 51.8%);
+  --avatar: hsl(174.2, 69.2%, 38.2%);
+  --avatar-text: hsl(247.7, 66%, 9.2%);
+  /* The strip of tabs under the bar, and the tiles beside titles: the same in light and dark. The
+     themes take theirs from the other roles (the top of styles/themes.css). */
+  --strip: hsl(226.6, 53.5%, 31.2%);
+  --strip-text: hsl(0, 0%, 100%);
+  --strip-muted: hsl(230, 45%, 84%);
+  --strip-line: hsl(245.2, 42.3%, 51.8%);
+  --strip-mark: hsl(28.7, 91%, 51.8%);       /* what marks the tab you are on */
+  --tile: hsl(245.2, 42.3%, 51.8%);
+  --tile-text: hsl(0, 0%, 100%);
+  --today: hsl(245.2, 42.3%, 51.8%);            /* today in the calendar */
+  --today-hover: hsl(245.2, 42.3%, 45%);
+  --today-text: hsl(0, 0%, 100%);
+  --progress: hsl(174.2, 69.2%, 38.2%);         /* how much is done */
   /* Type faces: the device's own, and one for code */
   --font: system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
@@ -43,26 +59,26 @@
 
   /* Colours, by role. Every text colour is at least 4.5:1 on every surface it is used on, and
      --border-strong at least 3:1: it is what shows that something is a field or a choice. */
-  --bg: hsl(220, 20%, 97%);             /* the page */
+  --bg: hsl(245, 45%, 97%);             /* the page */
   --card: hsl(0, 0%, 100%);             /* what stands on the page: cards, bars, fields */
-  --tint: hsl(220, 16%, 93%);           /* set into the page: code, hovered items, quiet labels */
+  --tint: hsl(243, 35%, 93%);           /* set into the page: code, hovered items, quiet labels */
   --edge: transparent;                  /* the outline of a card: its shadow does that here, a line in the dark version */
-  --text: hsl(223, 14%, 10%);
-  --muted: hsl(217, 10%, 40%);          /* secondary text */
-  --border: hsl(213, 16%, 89%);         /* lines that only divide */
-  --border-strong: hsl(216, 12%, 52%);  /* outlines of fields, choices and outlined buttons */
+  --text: hsl(247.7, 66%, 9.2%);
+  --muted: hsl(235, 20%, 40%);          /* secondary text */
+  --border: hsl(243, 35%, 87%);         /* lines that only divide */
+  --border-strong: hsl(245, 25%, 56%);  /* outlines of fields, choices and outlined buttons */
   --accent: hsl(28, 100%, 35%);         /* links, the main button, what is selected */
   --accent-hover: hsl(28, 100%, 29%);
   --accent-text: hsl(0, 0%, 100%);
-  --accent-tint: hsl(31, 100%, 94%);
-  --gpu: hsl(156, 85%, 26%);            /* green: done, published, right, GPU */
-  --good-tint: hsl(152, 55%, 92%);
-  --error: hsl(3, 71%, 41%);            /* red: errors, late or overdue, out of tries, deleting */
-  --bad-tint: hsl(3, 80%, 95%);
-  --info: hsl(215, 75%, 32%);           /* blue words for "in progress", on --accent-tint */
-  --warn: hsl(44, 85%, 24%);            /* yellow: needs attention soon (due soon, changes not published, try again) */
-  --warn-tint: hsl(50, 100%, 92%);
-  --warn-line: hsl(48, 96%, 50%);       /* stripes only, never text */
+  --accent-tint: hsl(245, 70%, 95%);
+  --gpu: hsl(174.2, 80%, 24%);          /* teal: done, published, right, GPU */
+  --good-tint: hsl(174, 50%, 91%);
+  --error: hsl(345, 71%, 39%);            /* red: errors, late or overdue, out of tries, deleting */
+  --bad-tint: hsl(340, 80%, 95%);
+  --info: hsl(245.2, 42.3%, 48%);       /* plum words for "in progress", on --accent-tint */
+  --warn: hsl(35, 85%, 26%);            /* yellow: needs attention soon (due soon, changes not published, try again) */
+  --warn-tint: hsl(42, 100%, 92%);
+  --warn-line: hsl(40, 96%, 50%);       /* stripes only, never text */
 }
 /* Light or dark: as the device is set, unless the account chose one (My account > Appearance sets
    <html data-mode="light|dark">, lib/themes.ts). So the dark colours are written twice, once for each
@@ -73,57 +89,57 @@
   /* Not the light colours turned around: surfaces get lighter as they come closer, and shadows
      hardly show, so cards also get a line around them. */
   :root:not([data-mode="light"]) {
-    --bg: hsl(220, 16%, 7%);
-    --card: hsl(220, 15%, 12%);
-    --tint: hsl(220, 14%, 18%);
-    --edge: hsl(217, 13%, 19%);
-    --text: hsl(220, 19%, 94%);
-    --muted: hsl(215, 12%, 65%);
-    --border: hsl(217, 13%, 19%);
-    --border-strong: hsl(216, 10%, 50%);
-    --accent: hsl(31, 100%, 50%);
-    --accent-hover: hsl(31, 100%, 60%);
-    --accent-text: hsl(223, 24%, 6%);
-    --gpu: hsl(151, 50%, 53%);
-    --error: hsl(3, 70%, 83%);
-    --bad-tint: hsl(3, 30%, 16%);
-    --accent-tint: hsl(226, 35%, 17%);
-    --good-tint: hsl(152, 30%, 14%);
-    --info: hsl(227, 100%, 71%);
-    --warn: hsl(50, 90%, 70%);
-    --warn-tint: hsl(48, 35%, 13%);
-    --warn-line: hsl(48, 80%, 45%);
-    --navy: hsl(217, 40%, 13%);         /* the bar: barely lighter than the page, so it gets a line under it */
-    --bar-hover: hsl(217, 35%, 22%);
-    --bar-line: hsl(216, 20%, 45%);
-    --bar-edge: hsl(217, 25%, 24%);
+    --bg: hsl(247.7, 66%, 9.2%);
+    --card: hsl(226.6, 52.8%, 24.9%);
+    --tint: hsl(226.6, 45%, 32%);
+    --edge: hsl(226.6, 45%, 32%);
+    --text: hsl(230, 40%, 97%);
+    --muted: hsl(230, 35%, 80%);
+    --border: hsl(243, 36%, 41%);
+    --border-strong: hsl(245, 60%, 74%);
+    --accent: hsl(28.7, 91%, 51.8%);
+    --accent-hover: hsl(28.7, 95%, 61%);
+    --accent-text: hsl(247.7, 66%, 9.2%);
+    --gpu: hsl(174.2, 65%, 50%);
+    --error: hsl(345, 90%, 83%);
+    --bad-tint: hsl(325, 45%, 25%);
+    --accent-tint: hsl(245.2, 42.3%, 36%);
+    --good-tint: hsl(174, 65%, 13%);
+    --info: hsl(245, 100%, 90%);
+    --warn: hsl(40, 95%, 70%);
+    --warn-tint: hsl(10, 28%, 24%);
+    --warn-line: hsl(38, 85%, 50%);
+    --navy: hsl(234.7, 58.8%, 19%);     /* the bar, with a line under it */
+    --bar-hover: hsl(226.6, 53.5%, 31.2%);
+    --bar-line: hsl(231.5, 47%, 55%);
+    --bar-edge: hsl(231.5, 47%, 35.5%);
   }
 }
 :root[data-mode="dark"] {
-  --bg: hsl(220, 16%, 7%);
-  --card: hsl(220, 15%, 12%);
-  --tint: hsl(220, 14%, 18%);
-  --edge: hsl(217, 13%, 19%);
-  --text: hsl(220, 19%, 94%);
-  --muted: hsl(215, 12%, 65%);
-  --border: hsl(217, 13%, 19%);
-  --border-strong: hsl(216, 10%, 50%);
-  --accent: hsl(31, 100%, 50%);
-  --accent-hover: hsl(31, 100%, 60%);
-  --accent-text: hsl(223, 24%, 6%);
-  --gpu: hsl(151, 50%, 53%);
-  --error: hsl(3, 70%, 83%);
-  --bad-tint: hsl(3, 30%, 16%);
-  --accent-tint: hsl(226, 35%, 17%);
-  --good-tint: hsl(152, 30%, 14%);
-  --info: hsl(227, 100%, 71%);
-  --warn: hsl(50, 90%, 70%);
-  --warn-tint: hsl(48, 35%, 13%);
-  --warn-line: hsl(48, 80%, 45%);
-  --navy: hsl(217, 40%, 13%);         /* the bar: barely lighter than the page, so it gets a line under it */
-  --bar-hover: hsl(217, 35%, 22%);
-  --bar-line: hsl(216, 20%, 45%);
-  --bar-edge: hsl(217, 25%, 24%);
+  --bg: hsl(247.7, 66%, 9.2%);
+  --card: hsl(226.6, 52.8%, 24.9%);
+  --tint: hsl(226.6, 45%, 32%);
+  --edge: hsl(226.6, 45%, 32%);
+  --text: hsl(230, 40%, 97%);
+  --muted: hsl(230, 35%, 80%);
+  --border: hsl(243, 36%, 41%);
+  --border-strong: hsl(245, 60%, 74%);
+  --accent: hsl(28.7, 91%, 51.8%);
+  --accent-hover: hsl(28.7, 95%, 61%);
+  --accent-text: hsl(247.7, 66%, 9.2%);
+  --gpu: hsl(174.2, 65%, 50%);
+  --error: hsl(345, 90%, 83%);
+  --bad-tint: hsl(325, 45%, 25%);
+  --accent-tint: hsl(245.2, 42.3%, 36%);
+  --good-tint: hsl(174, 65%, 13%);
+  --info: hsl(245, 100%, 90%);
+  --warn: hsl(40, 95%, 70%);
+  --warn-tint: hsl(10, 28%, 24%);
+  --warn-line: hsl(38, 85%, 50%);
+  --navy: hsl(234.7, 58.8%, 19%);     /* the bar, with a line under it */
+  --bar-hover: hsl(226.6, 53.5%, 31.2%);
+  --bar-line: hsl(231.5, 47%, 55%);
+  --bar-edge: hsl(231.5, 47%, 35.5%);
 }
 
 /* --- Basics ------------------------------------------------------------------------------------- */
@@ -185,18 +201,18 @@ input.grow { flex: 1; min-width: var(--w-menu); }
 .brand .ai { color: var(--spark); }
 .brand img { width: auto; height: var(--s6); }
 /* Home / Teach / Admin: links standing on the bar's lower edge. Under the area you are in is one tab
-   (.tab, placed by components/TopBar.tsx) of the colour just under the bar (the page, or the white
-   strip of Teach and Admin), so that it runs on into it: rounded on top, and curving out into the
+   (.tab, placed by components/TopBar.tsx) of the colour just under the bar (the page, or the
+   strip of tabs), so that it runs on into it: rounded on top, and curving out into the
    page at its two lower corners (::before, ::after). It reaches a little below the bar, over the
    bar's line and shadow, so no seam shows. Going to another area, it slides over to that link. */
-:root { --under-bar: var(--bg); --tab-curve: 10px; --tab-slide: 0.3s; }
-body:has(.area-tabs) { --under-bar: var(--card); }
+:root { --under-bar: var(--bg); --under-bar-text: var(--text); --under-bar-mark: var(--accent); --tab-curve: 10px; --tab-slide: 0.3s; }
+body:has(.area-tabs) { --under-bar: var(--strip); --under-bar-text: var(--strip-text); --under-bar-mark: var(--strip-mark); }
 .topnav { position: relative; display: flex; align-self: stretch; align-items: flex-end; gap: var(--s1); }
 .topnav a { position: relative; z-index: 1; display: inline-flex; align-items: center; gap: var(--s2); height: calc(100% - var(--s2)); padding: 0 var(--s4); color: var(--bar-muted); border-radius: var(--radius) var(--radius) 0 0; font-size: var(--t-sm); font-weight: var(--bold); text-decoration: none; transition: background-color 0.2s, color var(--tab-slide); }
 .topnav a:hover { background: var(--bar-hover); color: var(--bar-text); }
-.topnav a.active, .topnav a.active:hover { background: transparent; color: var(--text); }      /* the tab under it is its background */
+.topnav a.active, .topnav a.active:hover { background: transparent; color: var(--under-bar-text); }      /* the tab under it is its background */
 .topnav a svg { transition: color var(--tab-slide); }
-.topnav a.active svg { color: var(--accent); }
+.topnav a.active svg { color: var(--under-bar-mark); }
 .topnav .tab { position: absolute; bottom: -1px; height: calc(100% - var(--s2) + 1px); background: var(--under-bar); border-radius: var(--radius) var(--radius) 0 0; box-shadow: 0 4px 0 var(--under-bar); pointer-events: none; }
 .topnav .tab.slide { transition: left var(--tab-slide) ease, width var(--tab-slide) ease; }
 .topnav .tab::before, .topnav .tab::after { content: ""; position: absolute; bottom: -4px; width: var(--tab-curve); height: calc(var(--tab-curve) + 4px); }
@@ -205,7 +221,7 @@ body:has(.area-tabs) { --under-bar: var(--card); }
 @media (prefers-reduced-motion: reduce) { .topnav a, .topnav a svg, .topnav .tab.slide { transition: none; } }
 .topbar .menu > button.who { gap: var(--s2); padding: var(--s1) var(--s2); background: transparent; color: var(--bar-muted); border-color: transparent; box-shadow: none; font-size: var(--t-sm); font-weight: 400; }
 .topbar .menu > button.who:hover { background: var(--bar-hover); color: var(--bar-text); }
-.avatar { display: inline-grid; place-items: center; width: var(--s6); height: var(--s6); background: var(--avatar); color: var(--bar-text); border-radius: var(--pill); font-size: var(--t-xs); font-weight: var(--bold); }
+.avatar { display: inline-grid; place-items: center; width: var(--s6); height: var(--s6); background: var(--avatar); color: var(--avatar-text); border-radius: var(--pill); font-size: var(--t-xs); font-weight: var(--bold); }
 .page { max-width: var(--w-page); margin: 0 auto; padding: var(--s6) var(--s5); }
 .page > p.muted, .form p.muted { max-width: var(--measure); }
 /* Logging in: the picture behind the whole page (app/loginbackground.png), the bar see-through over
@@ -213,7 +229,7 @@ body:has(.area-tabs) { --under-bar: var(--card); }
    the white writing reads as well over the light part of the picture as over the dark. */
 body:has(main.login) { background: url("./loginbackground.png") center / cover fixed no-repeat var(--bg); }
 body:has(main.login) .topbar {
-  background: rgb(255 130 0 / 0.18); 
+  background: transparent; 
   border-bottom-color: transparent;
   box-shadow: none;
 }
@@ -221,7 +237,7 @@ main.login { display: grid; place-items: center; min-height: calc(100vh - var(--
 .login-glass {
   display: grid; gap: var(--s5); width: min(400px, 100%); padding: var(--s6);
   color: hsl(0, 0%, 100%);
-  background: hsla(215, 60%, 12%, 0.45);
+  background: rgb(255 130 0 / 0.18);
   border: 1px solid hsla(0, 0%, 100%, 0.22);
   border-radius: calc(2 * var(--radius));
   box-shadow: inset 0 1px 0 hsla(0, 0%, 100%, 0.18), 0 16px 48px hsla(215, 80%, 5%, 0.45);
@@ -351,14 +367,18 @@ table.compact th, table.compact td { padding: var(--s2) var(--s5) var(--s2) 0; }
 .title-row .actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--s2); }
 .page-header .description { max-width: var(--measure); margin: 0; color: var(--muted); }
 /* Tabs: an area's sections in a strip under the bar, and an item's views under its title */
-.area-tabs { background: var(--card); border-bottom: 1px solid var(--border); }
+.area-tabs { background: var(--strip); border-bottom: 1px solid var(--strip-line); }
 .area-tabs nav { display: flex; gap: var(--s2); max-width: var(--w-wide); margin: 0 auto; padding: 0 var(--s5); overflow-x: auto; }
 .area-tabs a, .item-tabs a { display: inline-flex; align-items: center; gap: var(--s2); color: var(--muted); font-size: var(--t-sm); font-weight: var(--bold); text-decoration: none; white-space: nowrap; box-shadow: inset 0 -2px 0 transparent; }
-.area-tabs a { height: var(--s7); padding: 0 var(--s3); }
+.area-tabs a { height: var(--s7); padding: 0 var(--s3); color: var(--strip-muted); }
+.area-tabs :focus-visible { outline-color: var(--strip-mark); outline-offset: -2px; }
 .item-tabs { display: flex; gap: var(--s5); margin-top: var(--s2); border-bottom: 1px solid var(--border); }
 .item-tabs a { padding: var(--s2) 0; }
-.area-tabs a:hover, .item-tabs a:hover { color: var(--text); }
-.area-tabs a.active, .item-tabs a.active { color: var(--text); box-shadow: inset 0 -2px 0 var(--accent); }
+.item-tabs a:hover { color: var(--text); }
+.item-tabs a.active { color: var(--text); box-shadow: inset 0 -2px 0 var(--accent); }
+.area-tabs a:hover { color: var(--strip-text); }
+.area-tabs a.active { color: var(--strip-text); box-shadow: inset 0 -2px 0 var(--strip-mark); }
+:root:not([data-theme]) .area-tabs a.active svg { color: var(--strip-mark); }
 /* A list of things, one per row, in one box: each row a title, where it stands, facts, and actions at the end */
 .list { margin: 0; padding: 0; list-style: none; background: var(--card); border: 1px solid var(--edge); border-radius: var(--radius); box-shadow: var(--shadow-1); }
 .list > li { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s4); padding: var(--s4) var(--s5); border-bottom: 1px solid var(--border); }
@@ -369,7 +389,7 @@ table.compact th, table.compact td { padding: var(--s2) var(--s5) var(--s2) 0; }
 /* An icon beside a title starts where the title does, also when the row has several lines */
 .list > li > .tile { align-self: flex-start; }
 /* A square with an icon in it, beside a title */
-.tile { display: inline-grid; flex: none; place-items: center; width: var(--s6); height: var(--s6); background: var(--accent-tint); color: var(--info); border-radius: var(--radius); }
+.tile { display: inline-grid; flex: none; place-items: center; width: var(--s6); height: var(--s6); background: var(--tile); color: var(--tile-text); border-radius: var(--radius); }
 .tile.large { width: var(--s7); height: var(--s7); }
 .tile.large svg.lucide { width: var(--icon-lg); height: var(--icon-lg); }
 /* In the tone of what it says: failed or overdue, due soon, done */
@@ -407,7 +427,7 @@ dialog.dialog::backdrop { background: hsla(220, 30%, 8%, 0.6); }
 /* How much is done: a thin bar, always with the numbers in words next to it */
 .progress { display: inline-flex; align-items: center; gap: var(--s2); color: var(--muted); font-size: var(--t-xs); }
 .progress-track { display: block; flex: 1; min-width: var(--s8); height: var(--s1); overflow: hidden; background: var(--border); border-radius: var(--pill); }
-.progress-fill { display: block; height: 100%; background: var(--accent); border-radius: inherit; }
+.progress-fill { display: block; height: 100%; background: var(--progress); border-radius: inherit; }
 .progress.done .progress-fill { background: var(--gpu); }
 
 /* Words for screen readers only (a table column's name when the column is a menu) */

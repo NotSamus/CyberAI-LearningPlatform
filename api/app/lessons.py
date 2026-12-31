@@ -28,7 +28,7 @@ from sqlalchemy.orm import Session
 
 from app import assignments
 from app.jupyter.deps import PlatformUser
-from app.models import CourseStudent, Lesson, LessonAnswer, LessonImage, LessonProgress, User
+from app.models import CourseStudent, Lesson, LessonAnswer, LessonDue, LessonImage, LessonProgress, User
 
 MAX_TITLE_LENGTH = 120
 MAX_SUMMARY_LENGTH = 300
@@ -252,11 +252,26 @@ def _visible_to(user: PlatformUser):
     return and_(Lesson.published, Lesson.archived_at.is_(None), or_(Lesson.for_everyone, in_their_course))
 
 
-def list_visible(db: Session, user: PlatformUser) -> list[Lesson]:
+def list_visible(db: Session, user: PlatformUser, builtin: bool = False) -> list[Lesson]:
     """In the order the teachers put them in. Archived lessons are left out for teachers too: they
-    are only under Teach > Lessons > Archived."""
-    query = select(Lesson).where(_visible_to(user), Lesson.archived_at.is_(None)).order_by(Lesson.position, Lesson.id)
+    are only under Teach > Lessons > Archived. The lessons teachers wrote, or with `builtin` the
+    ones the platform comes with (Explore, app/builtin_lessons.py)."""
+    kind = Lesson.builtin_key.is_not(None) if builtin else Lesson.builtin_key.is_(None)
+    query = select(Lesson).where(_visible_to(user), Lesson.archived_at.is_(None), kind).order_by(Lesson.position, Lesson.id)
     return list(db.scalars(query))
+
+
+def dues_for(db: Session, user: PlatformUser) -> list[tuple[LessonDue, Lesson]]:
+    """The built-in lessons given with a due date that this person may see, soonest due first: for a
+    student, those given to every student or to a course of theirs; for a teacher, all of them."""
+    query = (
+        select(LessonDue, Lesson).join(Lesson, Lesson.id == LessonDue.lesson_id)
+        .where(_visible_to(user), Lesson.archived_at.is_(None), Lesson.builtin_key.is_not(None))
+    )
+    if not user.can_teach:
+        theirs = select(CourseStudent.course_id).where(CourseStudent.user_id == user.id)
+        query = query.where(or_(LessonDue.course_id.is_(None), LessonDue.course_id.in_(theirs)))
+    return [(due, lesson) for due, lesson in db.execute(query.order_by(LessonDue.due_at, LessonDue.id))]
 
 
 def get_visible(db: Session, user: PlatformUser, lesson_id: int) -> Lesson | None:

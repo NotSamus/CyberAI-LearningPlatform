@@ -1,6 +1,7 @@
 "use client";
 import { Archive, ArchiveRestore, ArrowDown, ArrowUp, BookOpen, ChartColumn, CircleAlert, CircleHelp, Download, Eye, LayoutList, Trash2, Users } from "lucide-react";
 import Link from "next/link";
+import DueDate from "@/components/DueDate";
 import Menu from "@/components/Menu";
 import { Label, publishLabel } from "@/components/Status";
 import TagChips from "@/components/TagChips";
@@ -87,6 +88,7 @@ export default function LessonRows({ lessons, order, courses, reorder, withinCou
                     {nobody ? "Published, but given to nobody: no student can see it" : forWhom ? `For ${forWhom}` : "Given to nobody yet"}
                   </span>
                 )}
+                {lesson.due_at && !lesson.archived_at && <DueDate due_at={lesson.due_at} done />}
                 <span className="fact"><LayoutList aria-hidden />{plural(lesson.blocks_count, "block")}</span>
                 {lesson.published && <span className="fact"><CircleHelp aria-hidden />{plural(lesson.questions, "knowledge check")}</span>}
               </p>

@@ -77,7 +77,20 @@ export const MAX_TAGS = 8;              // same as MAX_TAGS in api/app/lessons.p
 export const MAX_TAG_LENGTH = 30;       // same as MAX_TAG_LENGTH there
 
 // With the logged-in person's own progress.
-export type MyLesson = Lesson & { opened_at: string | null; completed_at: string | null; answered: number };
+// On Home, a built-in lesson a teacher gave with a due date also has `due_at` and `due_id`
+// (its LessonDue), and the course it was given to.
+export type MyLesson = Lesson & {
+  opened_at: string | null;
+  completed_at: string | null;
+  answered: number;
+  due_at?: string | null;
+  due_id?: number | null;
+};
+// A built-in lesson given to a course (null: every student) to be done by a date.
+export type LessonDue = { id: number; lesson_id: number; course_id: number | null; course: string | null; due_at: string };
+// A lesson the platform comes with, under Explore: "cyber" or "ai" (TOPICS in api/app/builtin_lessons.py),
+// with the due dates it was given with: those that apply to a student, or all of them for a teacher.
+export type ExploreLesson = MyLesson & { topic: string; dues: LessonDue[] };
 export type LessonPage = MyLesson & {
   preview: boolean;           // a teacher trying out the working copy
   max_tries: number;
@@ -92,6 +105,7 @@ export type ManagedLesson = Lesson & {
   changed: boolean;           // edited since it was published: students still have the published version
   blocks_count: number;
   archived_at: string | null; // archived instead of deleted: listed only under Archived, hidden from students
+  due_at: string | null;      // when its students should have completed it; shown on their Home
 };
 export type LessonDraft = ManagedLesson & { blocks: Block[] };
 

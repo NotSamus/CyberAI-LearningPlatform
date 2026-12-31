@@ -4,31 +4,29 @@
 /* Code is a dark block in light and in dark mode. These are the only colours of this file that are
    not tokens of globals.css: they are defined once, here. */
 :root {
-  --code-bg: hsl(222, 22%, 13%);
-  --code-text: hsl(220, 20%, 88%);
-  --code-head: hsl(222, 20%, 18%);      /* the strip above a code block, with its language and Copy */
-  --code-muted: hsl(220, 14%, 66%);     /* the language, and the Copy button */
+  --code-bg: hsl(234.7, 58.8%, 19%);
+  --code-text: hsl(230, 40%, 92%);
+  --code-head: hsl(226.6, 53.5%, 31.2%);      /* the strip above a code block, with its language and Copy */
+  --code-muted: hsl(230, 35%, 82%);     /* the language, and the Copy button */
   --code-edge: transparent;
   /* The parts of the code, in colour (lib/highlight.ts marks them). Each is at least 4.5:1 on the
      code's background, here and in the dark version; the themes have their own. */
   --code-keyword: hsl(286, 60%, 72%);   /* def, if, return, import */
   --code-string: hsl(95, 38%, 62%);
   --code-number: hsl(29, 70%, 65%);     /* numbers, and True, False, None */
-  --code-comment: hsl(220, 12%, 60%);
+  --code-comment: hsl(230, 25%, 70%);
   --code-function: hsl(207, 82%, 68%);  /* the names of functions where they are defined */
   --code-builtin: hsl(187, 50%, 58%);   /* print, len, range */
   --code-type: hsl(39, 67%, 69%);       /* class names and types */
   --code-meta: hsl(355, 65%, 72%);      /* decorators, the #! line */
 }
 @media (prefers-color-scheme: dark) {
-  /* Darker than the page, with a line around it so that it does not melt into it */
+  /* Close to the page's own colour, so with a line around it */
   :root:not([data-mode="light"]) {
-    --code-bg: hsl(220, 18%, 5%);
     --code-edge: var(--edge);
   }
 }
 :root[data-mode="dark"] {             /* the same, when the account chose dark (see globals.css) */
-  --code-bg: hsl(220, 18%, 5%);
   --code-edge: var(--edge);
 }
 
@@ -53,7 +51,7 @@
 .next-main h3 { font-size: var(--t-xl); }
 .home .next-main .reason { font-size: var(--t-base); }
 .next-main .progress { width: calc(var(--w-text) / 2); max-width: 100%; margin-top: var(--s2); }
-.home .list .summary { color: var(--muted); font-size: var(--t-sm); }
+.home .list .summary, .explore .list .summary { color: var(--muted); font-size: var(--t-sm); }
 /* Due soon: short rows */
 .home .list.compact > li { padding: var(--s3) var(--s4); }
 /* Announcements: the newest few, each cut to two lines until it is opened */
@@ -91,15 +89,15 @@ table.month abbr { text-decoration: none; }
 table.month td > :is(a, span) { position: relative; display: inline-grid; place-items: center; width: var(--s6); height: var(--s6); color: var(--text); border-radius: var(--pill); font-variant-numeric: tabular-nums; text-decoration: none; }
 table.month td.past > :is(a, span) { color: var(--muted); }      /* the days of the year gone by */
 table.month td > a:hover { background: var(--tint); }
-table.month td.is-today > :is(a, span) { background: var(--accent); color: var(--accent-text); font-weight: var(--bold); }
-table.month td.is-today > a:hover { background: var(--accent-hover); }
+table.month td.is-today > :is(a, span) { background: var(--today); color: var(--today-text); font-weight: var(--bold); }
+table.month td.is-today > a:hover { background: var(--today-hover); }
 /* A day something is due: a dot under its number, in the tone of the timeline's mark for that day */
 table.month .dot { position: absolute; bottom: 2px; width: var(--s1); height: var(--s1); background: var(--accent); border-radius: var(--pill); }
 table.month .dot.good { background: var(--gpu); }
 table.month .dot.warn { background: var(--warn); }
 table.month .dot.bad { background: var(--error); }
 table.month .dot.neutral { background: var(--border-strong); }
-table.month td.is-today .dot { background: var(--accent-text); }
+table.month td.is-today .dot { background: var(--today-text); }
 .calendar .text-button { justify-self: center; }
 /* The timeline: a line down the left, a mark on it for each day, what is due under the day */
 .timeline-box { display: flex; flex-direction: column; gap: var(--s3); min-height: 0; }
@@ -293,3 +291,13 @@ figure.code button.copy svg.lucide { width: var(--icon-xs); height: var(--icon-x
   /* An iPad: the menu sits under the lesson's title, in a box of its own that scrolls. */
   .lesson-menu .rail { position: static; max-height: 256px; padding: var(--s3); background: var(--card); border: 1px solid var(--edge); border-radius: var(--radius); box-shadow: var(--shadow-1); }
 }
+
+/* Explore (app/explore/page.tsx): the lessons the platform comes with, topic by topic. */
+.explore-topic { margin-top: var(--s7); }
+.explore-topic > p.muted { margin: calc(-1 * var(--s2)) 0 var(--s4); }
+.explore-note { display: flex; align-items: center; gap: var(--s2); margin-top: var(--s7); }
+.explore-note svg { width: 1em; height: 1em; }
+/* A built-in lesson's due dates, for teachers: the course, the date, and a button to change it. */
+.explore-dues { display: grid; gap: var(--s1); margin: var(--s2) 0 0; padding: 0; list-style: none; font-size: var(--t-sm); }
+.explore-dues > li { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s1) var(--s3); }
+.explore .badges { justify-content: flex-end; }

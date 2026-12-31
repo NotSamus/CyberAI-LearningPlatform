@@ -28,18 +28,18 @@ function notebook(a: MyAssignment, reason: string, tone: Next["tone"]): Next {
 }
 
 // `end`: straight to the end of the lesson, where Mark as complete is (see LessonReader).
-function lessonItem(lesson: MyLesson, reason: string, action: string, end = false): Next {
+function lessonItem(lesson: MyLesson, reason: string, action: string, end = false, tone: Next["tone"] = ""): Next {
   const checks = lesson.questions > 0 && lesson.opened_at
     ? { value: lesson.answered, max: lesson.questions, label: `${lesson.answered} of ${lesson.questions} checks done` }
     : undefined;
   return {
     key: `lesson-${lesson.id}`, href: `/lessons/${lesson.id}${end ? "#end" : ""}`, kind: "Lesson", title: lesson.title, course: lesson.course,
-    reason, tone: "", action, progress: checks,
+    reason, tone, action, progress: checks,
   };
 }
 
-// What to do next, most pressing first: a submission that could not be graded, an assignment past
-// its due date, one due within a week, a lesson that only needs marking complete, a lesson in
+// What to do next, most pressing first: a submission that could not be graded, an assignment or a
+// lesson past its due date, one due within a week, a lesson that only needs marking complete, a lesson in
 // progress, the next lesson of each course not opened yet, and last the other assignments not
 // handed in. Each thing comes once.
 export function whatIsNext(lessons: MyLesson[], assignments: MyAssignment[]): Next[] {
@@ -48,6 +48,11 @@ export function whatIsNext(lessons: MyLesson[], assignments: MyAssignment[]): Ne
   const soon = (a: MyAssignment) => a.due_at !== null && !isPast(a.due_at) && hoursUntil(a.due_at) <= WEEK;
   const started = lessons.filter((l) => l.opened_at && !l.completed_at);
   const checksDone = (l: MyLesson) => l.questions > 0 && l.answered >= l.questions;
+  // Lessons given with a due date, not complete yet.
+  const dueLessons = lessons.filter((l) => l.due_at && !l.completed_at);
+  const lateLesson = (l: MyLesson) => isPast(l.due_at!);
+  const soonLesson = (l: MyLesson) => !isPast(l.due_at!) && hoursUntil(l.due_at!) <= WEEK;
+  const lessonAction = (l: MyLesson) => (l.opened_at ? "Continue the lesson" : "Start the lesson");
 
   const firstNotOpened = new Map<number | null, MyLesson>();
   for (const lesson of lessons) {
@@ -58,7 +63,9 @@ export function whatIsNext(lessons: MyLesson[], assignments: MyAssignment[]): Ne
     ...assignments.filter((a) => a.submission?.status === "failed")
       .map((a) => notebook(a, "Could not be graded: open it, fix it and submit again", "bad")),
     ...open.filter(late).map((a) => notebook(a, `Was due ${dueText(a.due_at!)}: still accepted, marked late`, "bad")),
+    ...dueLessons.filter(lateLesson).map((l) => lessonItem(l, `Was due ${dueText(l.due_at!)}`, lessonAction(l), false, "bad")),
     ...open.filter(soon).map((a) => notebook(a, `Due ${dueText(a.due_at!)}`, hoursUntil(a.due_at!) < 48 ? "warn" : "")),
+    ...dueLessons.filter(soonLesson).map((l) => lessonItem(l, `Due ${dueText(l.due_at!)}`, lessonAction(l), false, hoursUntil(l.due_at!) < 48 ? "warn" : "")),
     ...started.filter(checksDone).map((l) => lessonItem(l, "Every check is done: mark it complete", "Finish the lesson", true)),
     ...started.filter((l) => !checksDone(l)).map((l) => lessonItem(l, "In progress: pick up where you left off", "Continue the lesson")),
     ...[...firstNotOpened.values()].map((l) => lessonItem(l, "Next in order, not started yet", "Start the lesson")),

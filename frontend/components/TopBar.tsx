@@ -1,5 +1,5 @@
 "use client";
-import { ChevronDown, GraduationCap, House, LogOut, Shield, UserRound } from "lucide-react";
+import { ChevronDown, Compass, GraduationCap, House, LogOut, Shield, UserRound } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
@@ -16,8 +16,8 @@ function initials(name: string): string {
   return ((words[0]?.[0] ?? "") + (words.length > 1 ? words[words.length - 1][0] : "")).toUpperCase() || "?";
 }
 
-// The navy bar at the top: the logo, the areas this account has (Home for everyone, Teach for
-// teachers and admins, Admin for admins), and the menu under the person's name. Showing a link is
+// The navy bar at the top: the logo, the areas this account has (Home and Explore for everyone,
+// Teach for teachers and admins, Admin for admins), and the menu under the person's name. Showing a link is
 // only tidiness: every page's data comes from the server, which checks the account each time.
 export default function TopBar() {
   const me = useMe();
@@ -55,9 +55,10 @@ export default function TopBar() {
     window.location.assign("/login");
   }
 
-  const elsewhere = ["/teach", "/admin", "/account"].some((area) => path === area || path.startsWith(`${area}/`));
+  const elsewhere = ["/explore", "/teach", "/admin", "/account"].some((area) => path === area || path.startsWith(`${area}/`));
   const areas = me ? [
     { href: "/", label: "Home", icon: House, here: !elsewhere },
+    { href: "/explore", label: "Explore", icon: Compass, here: path === "/explore" || path.startsWith("/explore/") },
     ...(me.can_teach ? [{ href: "/teach", label: "Teach", icon: GraduationCap, here: path === "/teach" || path.startsWith("/teach/") }] : []),
     ...(me.is_admin ? [{ href: "/admin", label: "Admin", icon: Shield, here: path === "/admin" || path.startsWith("/admin/") }] : []),
   ] : [];

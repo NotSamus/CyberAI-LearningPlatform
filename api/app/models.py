@@ -185,6 +185,10 @@ class Lesson(Base):
     # Who gets it: every student (including ones added later) or the students of one course.
     for_everyone: Mapped[bool] = mapped_column(default=False)
     course_id: Mapped[int | None] = mapped_column(ForeignKey("courses.id", ondelete="SET NULL"), index=True)
+    # When the students it is given to should have completed it: shown on their Home like an
+    # assignment's. Takes effect at once, without Publish. Built-in lessons get theirs per course
+    # instead (LessonDue).
+    due_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     position: Mapped[int] = mapped_column(default=0)                    # the order lessons are listed in, lowest first
     # Archived instead of deleted: kept with its pictures and answers, shown only under Teach >
     # Lessons > Archived, and hidden from students (archiving also unpublishes it).
@@ -195,6 +199,21 @@ class Lesson(Base):
     # name in every deployment, so an update finds the lesson again and students keep their progress.
     # Lessons made by teachers have none.
     builtin_key: Mapped[str | None] = mapped_column(String(100), unique=True)
+    created_by: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class LessonDue(Base):
+    """A built-in lesson (Explore) a teacher gave to one course, or to every student, with a due
+    date. Done once the student marks the lesson complete. Shown on Home like an assignment: under
+    the course, in Due soon and in the timeline."""
+    __tablename__ = "lesson_dues"
+    __table_args__ = (UniqueConstraint("lesson_id", "course_id", postgresql_nulls_not_distinct=True),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    lesson_id: Mapped[int] = mapped_column(ForeignKey("lessons.id", ondelete="CASCADE"), index=True)
+    course_id: Mapped[int | None] = mapped_column(ForeignKey("courses.id", ondelete="CASCADE"), index=True)    # None: every student
+    due_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     created_by: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 

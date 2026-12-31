@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
-  ArrowDown, ArrowUp, CircleAlert, Code, Copy, Download, Eye, GripVertical, ImageIcon, ImagePlus, Images, LayoutList, Lightbulb,
+  ArrowDown, ArrowUp, CalendarClock, CircleAlert, Code, Copy, Download, Eye, GripVertical, ImageIcon, ImagePlus, Images, LayoutList, Lightbulb,
   ListChecks, NotebookPen, PenLine, Plus, Send, Tag, ToggleLeft, Trash2, Type, Undo2, Users, Video, X, type LucideIcon,
 } from "lucide-react";
 import { Fragment, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
@@ -15,7 +15,7 @@ import { tagStyle } from "@/components/TagChips";
 import FileDrop from "@/components/teach/FileDrop";
 import LessonTabs from "@/components/teach/LessonTabs";
 import { api, download, type Course, type ManagedAssignment } from "@/lib/api";
-import { formatWhen } from "@/lib/dates";
+import { formatWhen, fromLocalInput, toLocalInput } from "@/lib/dates";
 import { JSON_HEADERS, message } from "@/lib/errors";
 import {
   BLOCK_MENU, MAX_IMAGE_BYTES, MAX_OPTIONS, MAX_TAG_LENGTH, MAX_TAGS, blockLabel, duplicate, importText, lessonsZip, moveTo, newId, outline, slashAt, youtubeId,
@@ -46,12 +46,14 @@ type View = "blocks" | "freestyle";
 const VIEW_KEY = "cyberai_lesson_view";
 
 // What is sent to the server when the lesson is saved. An emptied title is left out: the saved one stays.
-function toSave(title: string, summary: string, audience: string, tags: string[], blocks: Block[]): string {
+// `due`: the due date as typed in its field ("" for none).
+function toSave(title: string, summary: string, audience: string, due: string, tags: string[], blocks: Block[]): string {
   return JSON.stringify({
     ...(title.trim() ? { title } : {}),
     summary,
     for_everyone: audience === "everyone",
     course_id: audience === "none" || audience === "everyone" ? null : Number(audience),
+    due_at: fromLocalInput(due),
     tags,
     blocks,
   });
@@ -66,6 +68,7 @@ export default function LessonEditor({ lessonId }: { lessonId: string }) {
   const [title, setTitle] = useState("");
   const [summary, setSummary] = useState("");
   const [audience, setAudience] = useState("none");       // "none", "everyone", or the id of a course
+  const [due, setDue] = useState("");                     // the due date, as in <input type="datetime-local">; "" for none
   const [tags, setTags] = useState<string[]>([]);
   const [knownTags, setKnownTags] = useState<string[]>([]);    // to offer while tagging: Cybersecurity, AI, then the others in use
   const [blocks, setBlocks] = useState<Block[]>([]);
@@ -96,7 +99,7 @@ export default function LessonEditor({ lessonId }: { lessonId: string }) {
     } catch { /* not remembered, still shown */ }
   }
 
-  const draft = useMemo(() => toSave(title, summary, audience, tags, blocks), [title, summary, audience, tags, blocks]);
+  const draft = useMemo(() => toSave(title, summary, audience, due, tags, blocks), [title, summary, audience, due, tags, blocks]);
   const latest = useRef(draft);                           // what is on screen
   latest.current = draft;
   const saved = useRef<string | null>(null);              // what the server has; null until the lesson is loaded
@@ -109,11 +112,13 @@ export default function LessonEditor({ lessonId }: { lessonId: string }) {
     ])
       .then(([loaded, classes, notebooks, known]) => {
         const given = loaded.for_everyone ? "everyone" : loaded.course_id !== null ? String(loaded.course_id) : "none";
-        saved.current = toSave(loaded.title, loaded.summary, given, loaded.tags, loaded.blocks);
+        const dueInput = toLocalInput(loaded.due_at);
+        saved.current = toSave(loaded.title, loaded.summary, given, dueInput, loaded.tags, loaded.blocks);
         setLesson(loaded);
         setTitle(loaded.title);
         setSummary(loaded.summary);
         setAudience(given);
+        setDue(dueInput);
         setTags(loaded.tags);
         setKnownTags(known);
         if (loaded.blocks.length > 0) {
@@ -398,6 +403,16 @@ export default function LessonEditor({ lessonId }: { lessonId: string }) {
                 <option value="everyone">All students</option>
                 {courses.map((c) => <option key={c.id} value={c.id}>{c.name} ({c.student_ids.length})</option>)}
               </select>
+            </label>
+            {/* Shown to the students it is for on their Home, like an assignment's. Saved like the rest, and in effect at once. */}
+            <label className="fact lesson-due">
+              <CalendarClock aria-hidden />Due
+              <input type="datetime-local" value={due} onChange={(e) => setDue(e.target.value)} />
+              {due && (
+                <button type="button" className="icon" onClick={() => setDue("")} aria-label="Remove the due date" title="Remove the due date">
+                  <X aria-hidden />
+                </button>
+              )}
             </label>
             <span role="status">{saving === "saved" ? "Saved" : saving === "failed" ? "Not saved" : "Saving…"}</span>
             {saving === "failed" && <button className="text-button" onClick={save}>Try again</button>}

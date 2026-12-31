@@ -685,8 +685,9 @@ version. When changing the look, pick the nearest step of a scale instead of wri
 colours are at least 4.5:1 against what they stand on, and the outlines of fields at least 3:1, in light
 and dark.
 
-The bar is navy with a cyan spark, which is only ever used on the navy. Status is a small chip with an
-icon and a word, in five tones: green (done, published), blue (in progress), grey (not started, draft),
+The bar is navy with an orange spark, over a blue strip of tabs; tiles are plum, progress teal, and orange
+marks only what can be clicked and where you are (the palette is listed at the top of `globals.css`). Status is a small chip with an
+icon and a word, in five tones: teal (done, published), plum (in progress), grey (not started, draft),
 yellow (soon, changes waiting, try again) and red (late, failed, wrong). Icons come from `lucide-react`
 and are sized by the CSS. Every page starts with the same header (where you are, the title with its
 status, one line about it, its actions): one filled button for its main action, other actions outlined,

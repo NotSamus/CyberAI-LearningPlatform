@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import ProgressBar from "@/components/ProgressBar";
 import { dayAnchor, dueTone, worstTone } from "@/components/learn/Timeline";
-import type { MyAssignment } from "@/lib/api";
+import type { DueItem } from "@/lib/due";
 import { dayKey, dayOfYear, daysInYear } from "@/lib/dates";
 
 // January 4, 2026 was a Sunday: the names of the days, from there, in the viewer's language.
@@ -26,7 +26,7 @@ function weeks(year: number, month: number): (Date | null)[][] {
 // months: January to December.
 export default function Calendar({ today, assignments, asTeacher, linked, onPick }: {
   today: Date;
-  assignments: MyAssignment[];
+  assignments: DueItem[];
   asTeacher: boolean;
   linked: Set<string>;
   onPick: (key: string) => void;
@@ -37,9 +37,8 @@ export default function Calendar({ today, assignments, asTeacher, linked, onPick
   const todayMonth = today.getMonth();
   useEffect(() => setMonth(todayMonth), [todayMonth, year]);
 
-  const due = new Map<string, MyAssignment[]>();
+  const due = new Map<string, DueItem[]>();
   for (const a of assignments) {
-    if (!a.due_at) continue;
     const key = dayKey(new Date(a.due_at));
     due.set(key, [...(due.get(key) ?? []), a]);
   }

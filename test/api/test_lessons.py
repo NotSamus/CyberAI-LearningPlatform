@@ -54,7 +54,7 @@ def test_a_lesson_is_written_as_a_draft_and_then_published(people, db):
     assert r.json() == {
         "id": 1, "title": "TLS basics", "summary": "", "published": False, "course_id": None, "course": None,
         "questions": 0, "for_everyone": False, "published_at": None, "changed": False, "blocks_count": 0,
-        "archived_at": None, "tags": [],
+        "archived_at": None, "due_at": None, "tags": [],
     }
 
     # The working copy is saved as it is, unfinished questions included...
@@ -270,7 +270,7 @@ def test_completing_a_lesson(people, db):
 
     assert maria.get("/api/lessons").json()[0] == {
         "id": 1, "title": "TLS basics", "summary": "", "published": True, "course_id": None, "course": None,
-        "questions": 2, "tags": [], "opened_at": None, "completed_at": None, "answered": 0,
+        "questions": 2, "tags": [], "opened_at": None, "completed_at": None, "answered": 0, "due_at": None, "due_id": None,
     }
     opened = maria.get("/api/lessons/1").json()
     assert opened["opened_at"] is not None and (opened["questions"], opened["answered"], opened["completed_at"]) == (2, 0, None)
@@ -567,3 +567,16 @@ def test_students_cannot_write_lessons(people, db):
     lesson = teacher.get("/api/teach/lessons/1").json()
     assert (lesson["title"], lesson["published"], len(lesson["blocks"])) == ("TLS basics", True, 2)
     assert db.scalar(select(func.count()).select_from(LessonImage)) == 0
+
+
+def test_a_teachers_lesson_with_a_due_date(people, db):
+    teacher, maria, _ = people
+    lesson_id = write(teacher, [text()], due_at="2030-01-15T23:59:00Z")
+    assert teacher.get(f"/api/teach/lessons/{lesson_id}").json()["due_at"] == "2030-01-15T23:59:00+00:00"
+    assert [(lesson["due_at"], lesson["due_id"]) for lesson in maria.get("/api/lessons").json()] == [("2030-01-15T23:59:00+00:00", None)]
+
+    # Changed and taken away at once, without publishing again; other changes leave it as it is.
+    teacher.patch(f"/api/teach/lessons/{lesson_id}", json={"summary": "Read it."})
+    assert teacher.get("/api/teach/lessons").json()[0]["due_at"] == "2030-01-15T23:59:00+00:00"
+    teacher.patch(f"/api/teach/lessons/{lesson_id}", json={"due_at": None})
+    assert maria.get("/api/lessons").json()[0]["due_at"] is None

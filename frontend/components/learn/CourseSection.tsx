@@ -34,20 +34,23 @@ export default function CourseSection({ group, asTeacher, gpuOn }: { group: Cour
       </div>
       <ul className="list">
         {lessons.map((lesson) => (
-          <li key={`lesson-${lesson.id}`}>
+          <li key={`lesson-${lesson.id}-${lesson.due_id ?? ""}`}>
             <span className="tile"><BookOpen aria-hidden /></span>
             <div className="grow">
               <Link href={`/lessons/${lesson.id}`} className="title">{lesson.title}</Link>
               {lesson.summary && <span className="summary clamp-2">{lesson.summary}</span>}
               <TagChips tags={lesson.tags} />
-              {lesson.questions > 0 && (
+              {(lesson.questions > 0 || lesson.due_at) && (
                 <p className="meta">
-                  <span className="fact">
-                    <ListChecks aria-hidden />
-                    {asTeacher || !lesson.opened_at
-                      ? count(lesson.questions, "knowledge check", "knowledge checks")
-                      : `${lesson.answered} of ${count(lesson.questions, "check", "checks")} done`}
-                  </span>
+                  {lesson.due_at && <DueDate due_at={lesson.due_at} done={Boolean(lesson.completed_at)} />}
+                  {lesson.questions > 0 && (
+                    <span className="fact">
+                      <ListChecks aria-hidden />
+                      {asTeacher || !lesson.opened_at
+                        ? count(lesson.questions, "knowledge check", "knowledge checks")
+                        : `${lesson.answered} of ${count(lesson.questions, "check", "checks")} done`}
+                    </span>
+                  )}
                 </p>
               )}
             </div>

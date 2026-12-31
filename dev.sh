@@ -99,6 +99,8 @@ if docker info >/dev/null 2>&1; then
   if compose_dev up -d --wait db; then
     echo "   Postgres -> localhost:5433  (applying migrations)"
     (cd "$ROOT_DIR/sql" && alembic upgrade head) || echo "   Migrations failed - see the error above."
+    # The lessons in content/lessons/, shown under Explore (api/app/builtin_lessons.py).
+    (cd "$BACKEND_DIR" && python -m app.manage sync-lessons) || echo "   Built-in lessons could not be brought in - see the error above."
   else
     echo "   Postgres failed to start - continuing without a database."
   fi

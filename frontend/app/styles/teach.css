@@ -160,6 +160,7 @@ input.lesson-summary { color: var(--muted); }
 input.lesson-title:hover, input.lesson-summary:hover { border-bottom-color: var(--border-strong); }
 /* The line of facts under them: who it is for (a choice), whether it is saved, what students see */
 .writing .page-header .meta select { max-width: var(--w-menu); margin-left: var(--s1); padding: var(--s1) var(--s2); color: var(--text); font-size: var(--t-sm); }
+.writing .page-header .meta .lesson-due input { width: auto; margin-left: var(--s1); padding: var(--s1) var(--s2); color: var(--text); font-size: var(--t-sm); }
 .block { display: grid; gap: var(--s2); padding: var(--s2) var(--s4) var(--s4); background: var(--card); border: 1px solid var(--edge); border-radius: var(--radius); box-shadow: var(--shadow-1); }
 .block:focus-within { border-color: var(--border-strong); box-shadow: var(--shadow-2); }      /* the block being worked on comes forward; the blue ring is for the field the cursor is in */
 .block > p { margin: 0; }
