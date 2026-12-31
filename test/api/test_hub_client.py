@@ -163,3 +163,18 @@ def test_hub_api_calls_carry_the_service_token(fake):
     assert fake.requests and fake.to("/user/") == []
     assert all(r["token"] == f"token {SERVICE_TOKEN}" for r in fake.requests)
     assert ("POST", "/hub/api/groups/students/users") in [(r["method"], r["path"]) for r in fake.requests]
+
+
+def test_hub_api_calls_share_one_client(fake):
+    """Its connections to the hub are kept for the next call, instead of a new client each time."""
+    async def two_calls():
+        async with hub_client._client() as first:
+            pass
+        async with hub_client._client() as second:
+            pass
+        await hub_client.ensure_user("s-3", ["students"])
+        return first, second
+
+    first, second = asyncio.run(two_calls())
+    assert first is second and not first.is_closed
+    assert fake.requests                           # and it still reaches the hub

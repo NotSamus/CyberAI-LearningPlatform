@@ -137,7 +137,7 @@ fi
 if port_in_use $FRONTEND_PORT; then
   echo "   Frontend port $FRONTEND_PORT already in use - skipping next."
 else
-  (cd "$FRONTEND_DIR" && npx next dev -p "$FRONTEND_PORT" -H "$LISTEN_ADDRESS") &
+  (cd "$FRONTEND_DIR" && npx next dev --turbopack -p "$FRONTEND_PORT" -H "$LISTEN_ADDRESS") &
   FRONTEND_PID=$!
   echo "   Frontend -> $APP_ORIGIN"
 fi

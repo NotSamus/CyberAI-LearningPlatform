@@ -22,6 +22,8 @@ import math
 
 import httpx
 
+from fastapi.concurrency import run_in_threadpool
+
 from app import config
 
 GRADER_TIMEOUT = 3600       # seconds: a job runs up to 5 minutes and may wait behind other jobs first
@@ -85,7 +87,7 @@ async def autograded_fields(notebook: bytes, name: str, gpu: bool, data: dict[st
     in Otter Assign format: the version for students, the autograder package and each question's
     points. Nothing for any other notebook, which is graded by hand. `data`: the assignment's data
     files (name -> contents), which Otter needs beside the notebook to run it."""
-    if not is_otter_master(notebook):
+    if not await run_in_threadpool(is_otter_master, notebook):
         return {}
     student, autograder = await prepare(notebook, name, gpu, data or {})
     points = await question_points(student, autograder, name, gpu)

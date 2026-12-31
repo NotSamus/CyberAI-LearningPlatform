@@ -28,7 +28,7 @@ api/app/exports.py             students' progress and grades as CSV or Excel, fo
 api/app/jupyter/               OAuth2 provider for JupyterHub, hub REST client, launch and submit API (copies notebooks to and from students)
 grader/                        grading service: runs Otter-Grader in throwaway locked-down containers (its own Docker image)
 sql/                           Alembic database migrations (see sql/README.md)
-test/                          pytest suite: test/api (API, login attacks, assignments, data files, courses, grading, lessons, lesson .zip files, exports), test/sql (migrations)
+test/                          pytest suite: test/api (API, login attacks, assignments, data files, courses, grading, lessons, lesson .zip files, exports), test/sql (migrations), test/test_backup.py (backup.sh, on containers of its own)
 frontend/                      Next.js + TypeScript app: login, Home (what to do next, lessons and assignments by course),
                                lesson page, notebook page with iframe and Submit, Teach (/teach), Admin (/admin), My account
 assignments/<id>/              example notebooks to import, one of them autograded (see Assignments below)
@@ -36,6 +36,7 @@ deploy/                        production stack, hub config, notebook images, sc
 dev.sh                         start everything: Postgres (:5433), JupyterHub (:8081), grader (:8090), backend (:8003), frontend (:3000)
 dev-hub.sh                     start/stop only the local JupyterHub in Docker (dev.sh calls it)
 dev-tunnel.sh                  run dev.sh on a server that only lets SSH through, shared on your network through your computer
+backup.sh                      back up the database and notebook homes every night, and restore them (see Backups below)
 check.sh                       every check: ruff, the tests (on a Postgres of their own), tsc and ESLint
 ```
 
@@ -601,6 +602,48 @@ python -m app.manage import-assignment ../assignments/otter-example/functions.ip
 
 `--publish` gives it to every student at once; without it the notebook is a draft. `--data FILE` (once per
 file) adds a data file beside the notebook.
+
+## Backups
+
+`./backup.sh` saves the database (accounts, lessons, assignments, submissions, grades) and the files in
+every notebook home, in one folder per backup under `~/cyberai-backups`, readable by your user only.
+It needs Docker and nothing else, no conda environment. On the server, once:
+
+```bash
+./backup.sh               # a first backup now, to see that it works
+./backup.sh schedule      # then one every night at 11 pm, the server's time; it prints which time zone that is
+```
+
+`schedule` adds one line to your crontab (running it again replaces it). Nightly backups run whether or not
+the site is running: when `dev.sh` is stopped, Postgres is started for the backup and stopped again. After
+each good backup the ones older than 30 days are deleted; a night that fails deletes nothing. The log is
+`~/cyberai-backups/backup.log`, and `./backup.sh list` shows the backups: look now and then that the newest
+is from last night.
+
+To go back to a backup, stop the site (Ctrl+C in `dev.sh`'s terminal), then:
+
+```bash
+./backup.sh list
+./backup.sh restore                 # the newest, or: ./backup.sh restore 2026-12-18
+./dev.sh --lan                      # start the site again; it applies any newer migrations
+```
+
+- It asks before doing anything, and first saves the current state as `<date>-before-restore`, so a restore
+  can be undone: restore that one by its full name. A backup that cannot be read changes nothing.
+- The database becomes exactly what it was. In the homes, files in the backup replace today's, and files
+  made since then stay.
+- Not saved: packages students installed with pip (`~/.local`), caches, and `deploy/.env` (keep a copy of
+  it somewhere safe).
+- If Postgres itself no longer starts because its data is damaged, remove that data and restore:
+  `docker compose -f deploy/docker-compose.dev.yml down`, then `docker volume rm cyberai-dev_pg-data`
+  (this deletes the damaged database for good), then `./backup.sh restore`.
+
+**The backups are on the same server as the platform**, so they do not survive losing its disk. Copy them
+off it too, from a computer allowed to hold student records:
+`rsync -a <user>@<server>:cyberai-backups/ ~/cyberai-backups/`. On a new server: clone the project, put that
+folder in your home, `./backup.sh restore`, `./dev.sh --lan`. To keep them on another disk of the server,
+put `BACKUP_DIR=/path` before every `./backup.sh` command. For the Docker stack, put
+`COMPOSE_FILE=deploy/docker-compose.yml` before them, and stop it with `docker compose stop` before restoring.
 
 ## Security checks
 

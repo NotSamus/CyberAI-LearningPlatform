@@ -10,6 +10,7 @@ Architecture & Setup" doc. File map:
 | `deploy/images/` | CPU and GPU student notebook images (build context is `deploy/images`) |
 | `grader/` (project root) | Grading service: Otter-Grader in throwaway containers; built by `docker compose` |
 | `deploy/scripts/host-setup.sh` | Fresh Ubuntu server: driver, Docker, NVIDIA Container Toolkit, firewall |
+| `backup.sh` (project root) | Nightly backups of the database and notebook homes, and restoring them |
 | `deploy/scripts/reset-student.sh` | Archive and wipe one student's home volume |
 | `deploy/scripts/gpu_usage_logger.py` | Per-minute CSV of GPU use per student container |
 | `deploy/examples/nextjs/` | "Open Notebook" component and Next.js headers/rewrites |
@@ -57,6 +58,48 @@ no migration. An import may be up to 101 MB: Caddy lets that through as it is, b
 puts in front of this server must allow requests that large to `/api/teach/lesson-imports`. It must
 also wait several minutes for the answer: preparing autograded notebooks took 3.5 minutes for three of them,
 and a proxy that gives up sooner shows an error for an import that still goes through.
+
+### Backups
+
+`backup.sh` in the project folder (not in `deploy/`) saves the database and every notebook home, and restores
+them; the project `README.md`, "Backups", describes it. For this stack, from the project folder:
+
+```bash
+export COMPOSE_FILE=deploy/docker-compose.yml
+./backup.sh                  # back up now
+./backup.sh schedule         # and every night at 11 pm; backups older than 30 days are deleted
+docker compose stop && ./backup.sh restore      # go back to the newest; it prints how to start the site again
+```
+
+### No domain name: the server's IP address
+
+Without a domain name, the stack can run on the server's IP address: the site at `http://<ip>` and the
+notebooks at `http://<ip>:8081`. It is plain HTTP, as no certificate can be had for a bare address, so
+passwords cross the network unencrypted: keep it to a network you trust. From `deploy/`:
+
+```bash
+bash scripts/make-env.sh --ip            # or --ip=10.0.0.5 when it finds the wrong address
+```
+
+It makes the secrets (as without `--ip`) and sets these in `deploy/.env`, with the address that
+`./dev.sh --lan` uses (the one Next.js shows as "Network:"):
+
+```bash
+APP_DOMAIN=10.0.0.5
+HUB_DOMAIN=10.0.0.5:8081
+APP_ORIGIN=http://10.0.0.5
+HUB_ORIGIN=http://10.0.0.5:8081
+COMPOSE_FILE=docker-compose.yml:docker-compose.ip.yml
+```
+
+Running it again keeps the secrets and only replaces these. The site has the address built in, so a new
+one needs `docker compose up -d --build`.
+
+`COMPOSE_FILE` adds `docker-compose.ip.yml` to every `docker compose` command run in `deploy/`, so the
+commands above stay the same. It runs Caddy on the server's own network (`Caddyfile.ip`), because some
+servers (trucyber8) drop the traffic Docker forwards into containers; the other services listen on
+127.0.0.1 only. It needs Docker Compose 2.24 or newer (`docker compose version`). Open ports 80 and 8081
+in the firewall (`sudo ufw allow 80/tcp && sudo ufw allow 8081/tcp`).
 
 ### Updating a server that is already running
 

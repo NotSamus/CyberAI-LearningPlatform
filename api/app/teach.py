@@ -17,7 +17,7 @@ from sqlalchemy.orm import Session
 from starlette.datastructures import UploadFile
 
 from app import assignments, courses, grading, submissions
-from app.db import get_db
+from app.db import get_db, release
 from app.jupyter import hub_client
 from app.jupyter.deps import PlatformUser, get_current_user_optional
 from app.jupyter.launch import copy_data_files, hub_errors, notebook_url, running_server, server_for
@@ -133,11 +133,12 @@ async def create_assignment(request: Request, teacher: PlatformUser = Depends(re
     with _taking_in_a_notebook():
         name = assignments.safe_notebook_name(fields["filename"])
         assignments.check_title(fields["title"])
-        assignments.check_notebook(fields["notebook"])
-        assignments.check_data_files(data, name)
+        await run_in_threadpool(assignments.check_notebook, fields["notebook"])
+        await run_in_threadpool(assignments.check_data_files, data, name)
+        await release(db)                          # Otter can take minutes
         fields.update(await grading.autograded_fields(fields["notebook"], name, fields["requires_gpu"], data))
         assignment = await run_in_threadpool(lambda: assignments.create(db, data_files=data, **fields))
-    return _details(db, assignment)
+    return await run_in_threadpool(_details, db, assignment)
 
 
 async def _data_files(form, field: str = "data") -> dict[str, bytes]:
@@ -260,15 +261,16 @@ async def _replace(db: Session, assignment: Assignment, filename: str, notebook:
     place of the assignment's own (None keeps them; Otter gets them either way)."""
     with _taking_in_a_notebook():
         name = assignments.safe_notebook_name(filename)
-        assignments.check_notebook(notebook)
+        await run_in_threadpool(assignments.check_notebook, notebook)
         if data is not None:
-            assignments.check_data_files(data, name)
+            await run_in_threadpool(assignments.check_data_files, data, name)
         given = data
-        if given is None and grading.is_otter_master(notebook):
+        if given is None and await run_in_threadpool(grading.is_otter_master, notebook):
             given = await run_in_threadpool(assignments.data_bytes, db, assignment.id)
+        await release(db)                          # Otter can take minutes
         fields = {"notebook": notebook, **await grading.autograded_fields(notebook, name, assignment.requires_gpu, given)}
         replaced = await run_in_threadpool(lambda: assignments.replace_notebook(db, assignment.id, filename=name, data_files=data, **fields))
-    return _details(db, replaced)
+    return await run_in_threadpool(_details, db, replaced)
 
 
 @router.put("/assignments/{assignment_id}/notebook")
@@ -345,6 +347,7 @@ async def open_editing_copy(
     already there is opened as it is, edits and all, unless `start_over`."""
     assignment = await run_in_threadpool(_changeable_or_409, db, assignment_id)
     server, path = server_for(assignment), _editing_copy(assignment)
+    await release(db)                              # starting a notebook server can take a minute
     with hub_errors():
         await running_server(teacher, server)
         if body.start_over or not await hub_client.has_file(teacher.hub_username, server, path):
@@ -361,6 +364,7 @@ async def use_editing_copy(assignment_id: int, teacher: PlatformUser = Depends(r
     assignment's notebook, as an upload would be (PUT .../notebook)."""
     assignment = await run_in_threadpool(_changeable_or_409, db, assignment_id)
     server, path = server_for(assignment), _editing_copy(assignment)
+    await release(db)                              # starting a notebook server can take a minute
     with hub_errors():
         await running_server(teacher, server)
         try:
@@ -441,6 +445,7 @@ async def open_submission(assignment_id: int, user_id: int, teacher: PlatformUse
     notebook = await run_in_threadpool(submissions.notebook_bytes, db, submission.id)
     # Under its original file name: an autograded notebook looks for its tests by that name.
     path = f"submissions/{assignment.slug}/{student.username}/{assignment.notebook_name}"
+    await release(db)                              # starting a notebook server can take a minute
     with hub_errors():
         await running_server(teacher, "cpu")
         await hub_client.put_file(teacher.hub_username, "cpu", path, notebook)

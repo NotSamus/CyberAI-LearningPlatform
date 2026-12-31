@@ -17,7 +17,7 @@ from sqlalchemy.orm import Session, undefer
 from starlette.datastructures import UploadFile
 
 from app import assignments, builtin_lessons, courses, grading, lesson_zip, lessons
-from app.db import get_db
+from app.db import get_db, release
 from app.exports import file_stem
 from app.jupyter.deps import PlatformUser
 from app.jupyter.launch import require_user
@@ -283,6 +283,7 @@ async def import_lessons(request: Request, teacher: PlatformUser = Depends(requi
         if course_id is not None and await run_in_threadpool(db.get, Course, course_id) is None:
             raise lessons.LessonError("That course does not exist.")
         found = await run_in_threadpool(lesson_zip.read, db, data)
+        await release(db)                          # Otter can take minutes for each notebook
         for notebook in found.notebooks.values():
             if notebook.existing is None:
                 notebook.otter = await grading.autograded_fields(notebook.data, notebook.name, notebook.requires_gpu, notebook.data_files)

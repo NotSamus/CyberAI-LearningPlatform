@@ -1,6 +1,6 @@
 # CyberAI Learning Platform: deployment guide
 
-As of December 15, 2026. The project is `~/Desktop/CyberAI-LearningPlatform` (git, on GitHub). The same
+As of December 18, 2026. The project is `~/Desktop/CyberAI-LearningPlatform` (git, on GitHub). The same
 material, styled, is in the project's `Server guide.pdf` (built from `docs/server_guide.tex`).
 
 ## In short
@@ -16,8 +16,8 @@ There are two ways to run the platform:
 | Migrations | Applied at every start | Run by hand after every update |
 | Stops | Ctrl+C in its terminal (student notebooks too) | Stays up; `docker compose down` stops it |
 
-Either way, database contents and students' files survive a stop: they live in Docker volumes. The one
-thing to back up is the Postgres database (lessons, notebooks, data files, submissions, grades are all in it).
+Either way, database contents and students' files survive a stop: they live in Docker volumes. Running
+`./backup.sh schedule` once backs both up every night (see Backups).
 
 ## What runs
 
@@ -243,15 +243,20 @@ Who reset another admin's password or changed admin rights: `docker compose logs
 
 ## Backups
 
-Standard `pg_dump` (not a script of the project; the `dev.sh` one was tried on December 15, 2026):
+`./backup.sh`, from the project folder, saves the database and every notebook home to `~/cyberai-backups`:
 
 ```bash
-# Docker stack, from deploy/
-docker compose exec -T db pg_dump -U platform platform > platform-$(date +%F).sql
-# dev.sh, from the project folder, while it runs
-docker compose -f deploy/docker-compose.dev.yml exec -T db \
-  pg_dump -U platform platform > platform-$(date +%F).sql
+./backup.sh                         # back up now
+./backup.sh schedule                # once per server: every night at 11 pm (server time), kept 30 days
+./backup.sh list                    # what there is; the newest should be from last night
+./backup.sh restore                 # the newest, or a day: ./backup.sh restore 2026-12-18
 ```
+
+Stop the site before restoring and start it again afterwards (`./dev.sh --lan` applies the migrations). The
+state before a restore is saved first, as `<date>-before-restore`. For the Docker stack, put
+`COMPOSE_FILE=deploy/docker-compose.yml` before each command. Backups are on the server's own disk: copy them
+off it too, `rsync -a <user>@<server>:cyberai-backups/ ~/cyberai-backups/`. The project `README.md`, "Backups",
+has the rest: a new server, a damaged database, what is not saved.
 
 Students' working files are in the `jupyterhub-user-*` volumes, one per person, named after the hub user
 with the dash written as `-2d`: student `s-33` is `jupyterhub-user-s-2d33`, teacher `t-1` is
@@ -302,4 +307,4 @@ The tests use a Postgres of their own on port 5434 and refuse to run against the
 - [ ] `docker compose up -d --build`, migrations, first admin with a long, unique password
 - [ ] Smoke test passed (autograded example submitted and scored), test account removed
 - [ ] University proxy (if any): `trusted_proxies`, large requests, long waits
-- [ ] A nightly `pg_dump` copied off the server
+- [ ] `COMPOSE_FILE=deploy/docker-compose.yml ./backup.sh schedule`, and the backups copied off the server

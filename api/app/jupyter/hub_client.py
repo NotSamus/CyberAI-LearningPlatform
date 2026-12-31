@@ -30,14 +30,26 @@ _transport: httpx.AsyncBaseTransport | None = None
 log = logging.getLogger(__name__)
 
 
-def _client() -> httpx.AsyncClient:
-    """The service's own client, for the hub's REST API (/hub/api/...) only, never for a /user/... URL."""
-    return httpx.AsyncClient(
-        base_url=HUB_API_URL,
-        headers={"Authorization": f"token {HUB_API_TOKEN}"},
-        timeout=30,
-        transport=_transport,
-    )
+_shared: tuple[tuple, httpx.AsyncClient] | None = None
+
+
+@asynccontextmanager
+async def _client():
+    """The service's own client, for the hub's REST API (/hub/api/...) only, never for a /user/... URL.
+
+    One client, kept open, so its connections to the hub are reused: opening a notebook makes about
+    ten calls to the hub, and a new connection for each was most of the time it took. A new one is
+    made for another event loop, _transport or hub (the tests change them)."""
+    global _shared
+    key = (asyncio.get_running_loop(), _transport, HUB_API_URL, HUB_API_TOKEN)
+    if _shared is None or _shared[0] != key or _shared[1].is_closed:
+        _shared = (key, httpx.AsyncClient(
+            base_url=HUB_API_URL,
+            headers={"Authorization": f"token {HUB_API_TOKEN}"},
+            timeout=30,
+            transport=_transport,
+        ))
+    yield _shared[1]
 
 
 async def ensure_user(username: str, groups: list[str]) -> None:
